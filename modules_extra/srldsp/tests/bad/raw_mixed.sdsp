@@ -1,0 +1,3 @@
+// expect: raw must be the only field
+target scsp;
+steps { step @0 raw 0x1234, in = mixs[0]; }

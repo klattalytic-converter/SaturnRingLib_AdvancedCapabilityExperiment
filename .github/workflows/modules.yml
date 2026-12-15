@@ -36,6 +36,7 @@ jobs:
           - { module: smpc backup, header: backup.hpp }
           - { module: decompression calypone, header: calypone/snd.hpp }
           - { module: scudsp, header: scudsp/fixed.hpp }
+          - { module: srldsp, header: srldsp/srldsp.h }
           - { module: scudsp, header: scudsp/fixed.hpp, extra: SRL_FIXED_FORMAT = Q24_8 }
     steps:
       - name: Checkout repository (with submodules)
@@ -67,6 +68,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build the assembler and check winder
         run: modules_extra/scudsp/tests/test_asm.sh
+
+  srldsp-host-test:
+    name: srldsp host test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build srldspc and run its tests
+        run: modules_extra/srldsp/tests/run_tests.sh
 
   avr-sim-host-test:
     name: avr DSP simulator host test

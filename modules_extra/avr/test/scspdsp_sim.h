@@ -56,4 +56,9 @@ void scspdsp_set_step(ScspDsp *d, int step, uint64_t word);
 void scspdsp_step_sample(ScspDsp *d);  // one sample: all 128 steps, then DEC--, MIXS cleared, EFREG kept
 void scspdsp_clear_efreg(ScspDsp *d);
 
+// The 16-bit floating-point memory format. Note that a zero word does not unpack to silence, so a ring that is
+// read in this format must be filled with scspdsp_pack(0) first.
+uint16_t scspdsp_pack(int32_t value24);
+int32_t scspdsp_unpack(uint16_t packed);
+
 #endif

@@ -1,0 +1,3 @@
+// expect: unknown field
+target scsp;
+steps { step @0 frob = 3; }

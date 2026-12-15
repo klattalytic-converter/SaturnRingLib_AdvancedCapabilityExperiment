@@ -1,0 +1,3 @@
+// expect: outside [-1, 1)
+target scsp;
+coef[0] = 1.5;

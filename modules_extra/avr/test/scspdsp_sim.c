@@ -84,6 +84,16 @@ static void ram_write(ScspDsp *d, uint32_t word, uint16_t v)
         d->ram[word] = v;
 }
 
+uint16_t scspdsp_pack(int32_t value24)
+{
+    return pack(value24);
+}
+
+int32_t scspdsp_unpack(uint16_t packed)
+{
+    return unpack(packed);
+}
+
 void scspdsp_step_sample(ScspDsp *d)
 {
     int32_t rbl_words = 8192 << ((d->rbc >> 7) & 3);
