@@ -1,4 +1,3 @@
-#include <string.h>
 #include "libavr/avr_kernel.h"
 #include "avr_geo2.h"
 
@@ -113,7 +112,8 @@ int avrKernelBuild(const AvrKernel *k, int n, uint64_t mpro[DSP_TOTAL_STEPS], in
     int rc = avrKernelLayout(k, n, &l);
     if (rc)
         return rc;
-    memset(mpro, 0, DSP_TOTAL_STEPS * sizeof mpro[0]);
+    for (int i = 0; i < DSP_TOTAL_STEPS; i++)
+        mpro[i] = 0;
     buildPreamble(mpro, &l);
     for (int lane = 0; lane < n; lane++)
         for (int i = 0; i < k->laneSteps; i++)
@@ -151,7 +151,8 @@ int avrKernelMadrsOut(const AvrKernel *k, int n, int lane, int comp)
 void avrKernelMadrs(const AvrKernel *k, int n, int nVerts, const uint16_t *inRegion, const uint16_t *outRegion,
                     uint16_t constWord, uint16_t counterWord, uint16_t madrs[DSP_MADRS_COUNT])
 {
-    memset(madrs, 0, DSP_MADRS_COUNT * sizeof madrs[0]);
+    for (int i = 0; i < DSP_MADRS_COUNT; i++)
+        madrs[i] = 0;
     // Element i is read at madrs + index with index = 2047 - nVerts + i, so madrs = region - (2047 - nVerts).
     uint16_t shift = (uint16_t)(GEO2_PARK_INDEX - clamp0(nVerts));
     for (int lane = 0; lane < n; lane++) {
