@@ -97,3 +97,11 @@ jobs:
           submodules: recursive
       - name: Build the sample, linked
         run: make -C "Samples/Modules - AVR Probe" SRL_INSTALL_ROOT=../.. create_iso
+      - name: Keep the ISO for testing on an emulator or a Saturn
+        uses: actions/upload-artifact@v4
+        with:
+          name: avr-probe-iso
+          path: |
+            Samples/Modules - AVR Probe/BuildDrop/AVR_Probe.iso
+            Samples/Modules - AVR Probe/BuildDrop/AVR_Probe.elf
+          if-no-files-found: warn
