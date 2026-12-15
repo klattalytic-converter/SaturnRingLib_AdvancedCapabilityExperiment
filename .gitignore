@@ -36,6 +36,8 @@
 !/[Mm]odules_extra/tmsf/**
 !/[Mm]odules_extra/backup/
 !/[Mm]odules_extra/backup/**
+!/[Mm]odules_extra/scudsp/
+!/[Mm]odules_extra/scudsp/**
 
 /[Mm]odules/[Ss][Gg][Ll]/[Dd]ocumentation/*
 !/[Mm]odules/[Ss][Gg][Ll]/[Dd]ocumentation/resources
