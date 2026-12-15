@@ -22,6 +22,20 @@
 !/[Mm]odules_extra/smpc/**
 !/[Mm]odules_extra/decompression/
 !/[Mm]odules_extra/decompression/**
+!/[Mm]odules_extra/avr/
+!/[Mm]odules_extra/avr/**
+!/[Mm]odules_extra/calypone/
+!/[Mm]odules_extra/calypone/**
+!/[Mm]odules_extra/libcopro/
+!/[Mm]odules_extra/libcopro/**
+!/[Mm]odules_extra/truemotion/
+!/[Mm]odules_extra/truemotion/**
+!/[Mm]odules_extra/winder/
+!/[Mm]odules_extra/winder/**
+!/[Mm]odules_extra/tmsf/
+!/[Mm]odules_extra/tmsf/**
+!/[Mm]odules_extra/backup/
+!/[Mm]odules_extra/backup/**
 
 /[Mm]odules/[Ss][Gg][Ll]/[Dd]ocumentation/*
 !/[Mm]odules/[Ss][Gg][Ll]/[Dd]ocumentation/resources

@@ -37,7 +37,7 @@ jobs:
       - name: Build
         run: |
           cd $GITHUB_WORKSPACE/Tests
-          make all
+          make SRL_INSTALL_ROOT=.. all
           # zip -r BuildDrop.zip BuildDrop/
       - name: Upload executable
         if: ${{ false }}

@@ -1,0 +1,36 @@
+INC/winder_dsp.h is generated from asm/winder.asm and asm/winder2.asm. Do not edit it by hand.
+
+Assembler (not shipped, it has no licence file)
+  https://github.com/buhman/scu-dsp-asm
+  commit c88a3ec75c9076565cd7ea918708f6f98cfd11f6 (2025-08-09, "ast_printer: add column-aligned bus operations")
+  README: "an assembler for SCU DSP mnemonics, using SEGA syntax", written to stay compatible with dspasm.exe.
+  Build, with host g++ 13.3 and without its Makefile (8 sources):
+    g++ -O2 -std=c++20 -I<src> -o scu-dsp-asm main.cpp lexer.cpp ast_printer.cpp ast_resolver.cpp ast_emitter.cpp \
+        parser.cpp stmt_string.cpp decompile.cpp
+  Usage: scu-dsp-asm [-s] <input.asm> <output>
+    without -s the output is raw big-endian words; with -s it is one "0xXXXXXXXX, // disassembly" line per word,
+    which is what the arrays in winder_dsp.h are made of.
+
+One-line fix needed in parser.cpp, function parser_t::dma()
+  Every DMAH (DMA with hold) was assembled as a plain DMA, because a bool was passed where a hold_t is expected and
+  its value 1 decodes as "no hold". Test: "DMAH2 D0,MC0,8" gave 0xc0010008, the correct word is 0xc0014008 (bit 14).
+  -    bool hold = dma_hold_p(token);
+  +    dma::hold_t hold = dma_hold_p(token) ? dma::hold_t::_true : dma::hold_t::_false;
+  With the fix exactly the 5 DMAH lines of each program change (for example 0xc0010008 -> 0xc0014008). The arrays in
+  winder_dsp.h are the fixed output.
+
+Inputs (asm/ is a byte-identical copy of the upstream files, CRLF line ends kept)
+  winder.asm   22709 bytes  sha256 b2cb1261674fb1a6a523dea04b8af0c0f0d55948baa60260de8550915d0d58f1
+  winder2.asm  20837 bytes  sha256 c248cc64173d2ea6e3df83223e7cef24bac21d63db41a7ea26f8e8c3a149fecb
+
+Outputs
+  winder:  251 words, raw output sha256 bb24eebfd779eb762fce635b132fdd54535862550eca46d47d9bb7d0a12b179d
+  winder2: 233 words, raw output sha256 bb93bc09a95cb8a0105451bc25f17fc63e529cbe72a3373972e16b37b49c9e86
+  Both end with END (0xf0000000), not ENDI.
+
+Regenerate
+  scu-dsp-asm -s asm/winder.asm  winder.inc      (same for winder2)
+  then paste each .inc between the braces of winder_program / winder2_program in INC/winder_dsp.h and keep the
+  *_PROGRAM_WORDS values equal to the number of lines.
+
+Not checked: the words were not compared with the output of dspasm.exe or with a binary from the author.

@@ -25,10 +25,17 @@ jobs:
           - { module: yaul, header: gamemath.h }
           - { module: smpc, header: smpc.hpp }
           - { module: decompression, header: decompression.hpp }
+          - { module: avr, header: libavr.hpp }
+          - { module: calypone, header: calypone/pcmsys.h }
+          - { module: libcopro, header: libcopro.hpp, extra: LIBCOPRO_PATCH_DISC = 0 }
+          - { module: truemotion, header: truemotion.hpp, extra: "SRL_USE_SGL_SOUND_DRIVER = 1\nSRL_CUSTOM_CCFLAGS =" }
+          - { module: winder, header: winder.hpp }
+          - { module: tmsf, header: tmsf.hpp }
+          - { module: smpc backup, header: backup.hpp }
     steps:
       - name: Checkout repository (with submodules)
         uses: actions/checkout@v3
         with:
           submodules: recursive
       - name: Build
-        run: tools/scripts/module-smoke.sh "${{ matrix.module }}" "${{ matrix.header }}"
+        run: tools/scripts/module-smoke.sh "${{ matrix.module }}" "${{ matrix.header }}" "${{ matrix.extra }}"
