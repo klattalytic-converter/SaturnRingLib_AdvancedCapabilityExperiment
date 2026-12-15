@@ -39,4 +39,4 @@ int main()
 }
 CXX
 
-make -C "$dir" compile_objects
+make -C "$dir" SRL_INSTALL_ROOT=../.. compile_objects
