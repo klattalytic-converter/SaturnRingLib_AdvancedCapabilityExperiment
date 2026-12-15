@@ -148,6 +148,11 @@ Host test: `cd test && gcc -std=c11 -DAVR_RING_RBL=2 -I../src -I../INC host_dsp_
 program, COEF and MADRS hash to the value from the code before this feature (`AVR_RING_RBL` 2, little-endian
 host), the AVR resource use listed above, relocation, the sample effect merge and every rule.
 
+`test/scspdsp_sim.{h,c}` is a host model of the SCSP DSP (after MAME's `scspdsp.cpp`, BSD-3-Clause), and
+`test/scspdsp_sim_test.c` runs libavr's geometry program on it (results within 1 of the exact matrix product), plus
+ring delay, PACK/UNPACK and TABLE/ADREB/NXADR addressing. It is the base for the avr v2 work in
+`plans/avr-modes-design-v2.md`. Build line in the file header.
+
 ## Sample
 
 `Samples/Modules - AVR`: icosahedron (streams 0-2) and cube (streams 3-4) with two matrices, drawn as
