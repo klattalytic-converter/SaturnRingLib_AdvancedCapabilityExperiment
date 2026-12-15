@@ -18,7 +18,7 @@
 #define SIM_NOFL_BIT_AVR  8
 #define SIM_NOFL_BIT_MAME 15
 
-typedef struct {
+typedef struct ScspDsp {
     // Host-visible registers
     uint16_t mpro[SIM_STEPS * 4];  // 4 x 16 bits per step, most significant word first
     int16_t  coef[64];
@@ -42,6 +42,10 @@ typedef struct {
     // Model options
     int nofl_bit;
     int persist_regs;
+
+    // Called before every step, to model something else (the SH-2) writing sound RAM in the middle of a sample
+    void (*pre_step)(void *ctx, struct ScspDsp *d, int step);
+    void *hook_ctx;
 
     // Statistics for the last sample
     int mem_reads, mem_writes;

@@ -78,5 +78,8 @@ jobs:
             scspdsp_sim_test.c scspdsp_sim.c ../src/avr_dsp_program.c -o /tmp/avr_sim_test
           /tmp/avr_sim_test
           gcc -std=c11 -Wall -Wextra -Werror -Wno-int-to-pointer-cast -DAVR_RING_RBL=2 -I../src -I../INC \
+            avr_geo2_test.c scspdsp_sim.c ../src/avr_geo2.c ../src/avr_dsp_program.c -o /tmp/avr_geo2_test
+          /tmp/avr_geo2_test
+          gcc -std=c11 -Wall -Wextra -Werror -Wno-int-to-pointer-cast -DAVR_RING_RBL=2 -I../src -I../INC \
             host_dsp_user_test.c ../src/avr_dsp_program.c ../src/avr_dsp_user.c -o /tmp/avr_user_test
           /tmp/avr_user_test

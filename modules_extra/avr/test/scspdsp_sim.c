@@ -96,6 +96,8 @@ void scspdsp_step_sample(ScspDsp *d)
     d->mem_reads = d->mem_writes = 0;
 
     for (int step = 0; step < SIM_STEPS; step++) {
+        if (d->pre_step)
+            d->pre_step(d->hook_ctx, d, step);
         const uint16_t *ip = &d->mpro[step * 4];
         uint32_t tra   = (ip[0] >> 8) & 0x7f, twt = (ip[0] >> 7) & 1, twa = ip[0] & 0x7f;
         uint32_t xsel  = (ip[1] >> 15) & 1, ysel = (ip[1] >> 13) & 3, ira = (ip[1] >> 6) & 0x3f;
