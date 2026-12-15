@@ -26,7 +26,14 @@ namespace SRL::Sound
             slSoundOffWait();
 
             Cd::File program("SDDRVS.TSK");
+
+#if SRL_ENABLE_AUDIO_SEQ_SUPPORT == 1
+            // SEQ/TON music: sound RAM map with room for one SEQ and one TON bank, made by
+            // tools/scripts/SEQ_TON_MAP_Tools/saturn_map_generator.py (option and sample by Frogbull, see NOTICE.md there)
+            Cd::File areaMap("CUSTOM.MAP");
+#else
             Cd::File areaMap("BOOTSND.MAP");
+#endif
 
             if (program.Exists() && areaMap.Exists())
             {

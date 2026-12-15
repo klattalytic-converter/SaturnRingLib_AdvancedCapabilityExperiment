@@ -70,6 +70,14 @@ jobs:
       - name: Build the assembler and check winder
         run: modules_extra/scudsp/tests/test_asm.sh
 
+  seq-ton-tools-host-test:
+    name: SEQ/TON tools host test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the tool tests
+        run: tools/scripts/SEQ_TON_MAP_Tools/run_tests.sh
+
   srldsp-host-test:
     name: srldsp host test
     runs-on: ubuntu-latest
