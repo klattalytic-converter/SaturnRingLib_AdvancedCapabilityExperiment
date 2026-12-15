@@ -206,8 +206,9 @@ ifdef SRL_MALLOC_METHOD
 	ifeq ($(strip ${SRL_MALLOC_METHOD}),TLSF)
 		SYSSOURCES += $(TLSFDIR)/tlsf.c
 		CCFLAGS +=-DUSE_TLSF_ALLOCATOR -I$(TLSFDIR)
-# the pinned TLSF commit calls memcpy without including <string.h>, which gcc 14 rejects
-$(TLSFDIR)/tlsf.o: CCFLAGS += -include string.h
+# the pinned TLSF commit calls memcpy without declaring it, which gcc 14 rejects, and with
+# NO_SGL_STDLIB no string.h declares it either, so use the builtin form
+$(TLSFDIR)/tlsf.o: CCFLAGS += -Dmemcpy=__builtin_memcpy
 	endif
 endif
 
