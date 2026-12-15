@@ -1,0 +1,4 @@
+// expect: COEF 3 is already set
+target scsp;
+coef[3] = 0.5;
+coef[3] = 0.25;

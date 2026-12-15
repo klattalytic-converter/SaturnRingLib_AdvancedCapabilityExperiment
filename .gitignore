@@ -24,6 +24,8 @@
 !/[Mm]odules_extra/decompression/**
 !/[Mm]odules_extra/avr/
 !/[Mm]odules_extra/avr/**
+!/[Mm]odules_extra/srldsp/
+!/[Mm]odules_extra/srldsp/**
 !/[Mm]odules_extra/calypone/
 !/[Mm]odules_extra/calypone/**
 !/[Mm]odules_extra/libcopro/

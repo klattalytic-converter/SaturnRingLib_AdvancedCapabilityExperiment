@@ -1,0 +1,3 @@
+// expect: odd steps
+target scsp;
+steps { step @2 mrd madrs[0]; }

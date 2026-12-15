@@ -1,0 +1,7 @@
+; names test  ring 16k words  NOFL bit 8
+; 10 steps used of 128
+  0  0000A80000020000  in = mixs[0], acc = in * coef[0]  ; line 12
+  1  0082000000000000  temp[2] = out  ; line 13
+  5  0000000020000003  mrd madrs[0] adreb nxadr  ; line 16
+  7  0200202300150E00  acc = temp[2] * coef[7] - acc, mems[3] = mem, shift x2clamp  ; line 17
+  9  00000000D1000124  efreg[1] += out, mwt madrs[9] table nofl  ; line 18

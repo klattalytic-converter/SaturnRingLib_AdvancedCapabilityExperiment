@@ -1,0 +1,3 @@
+// expect: needs 'shift wrap'
+target scsp;
+steps { step @1 adrs = out; }
