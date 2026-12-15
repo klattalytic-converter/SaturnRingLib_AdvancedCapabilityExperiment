@@ -3,7 +3,7 @@
 libavr runs 3x4 fixed-point matrix x vector transforms on the SCSP's sound DSP, with the sound 68K as a
 timing helper. It transforms up to 5 vertex streams with their own matrix; each stream advances one
 vertex per audio sample (44100 per second). The SH-2 starts a batch and collects the results later; it is
-free in between. Upstream: AVR by "saturn-examples contributors", MIT licence (`LICENSE.txt`).
+free in between. Credit: libavr is by JollyRodgerXP ([Jollyrogerxp/AVR](https://github.com/Jollyrogerxp/AVR)). See `NOTICE.md` and `LICENSE.txt` (MIT).
 
 > **Two engines.** `AVR_ENGINE = 2` (default) has no 68K program: the DSP takes the vertex index from a counter word in sound
 > RAM, so avr only needs the SCSP DSP and one 128 KB window of sound RAM and works beside a sound driver (the SGL driver, calypone).
