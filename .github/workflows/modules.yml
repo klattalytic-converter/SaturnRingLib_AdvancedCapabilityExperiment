@@ -32,6 +32,8 @@ jobs:
           - { module: winder, header: winder.hpp }
           - { module: tmsf, header: tmsf.hpp }
           - { module: smpc backup, header: backup.hpp }
+          - { module: scudsp, header: scudsp/fixed.hpp }
+          - { module: scudsp, header: scudsp/fixed.hpp, extra: SRL_FIXED_FORMAT = Q24_8 }
     steps:
       - name: Checkout repository (with submodules)
         uses: actions/checkout@v3
@@ -39,3 +41,18 @@ jobs:
           submodules: recursive
       - name: Build
         run: tools/scripts/module-smoke.sh "${{ matrix.module }}" "${{ matrix.header }}" "${{ matrix.extra }}"
+
+  fixed-point-host-tests:
+    name: scudsp host test ${{ matrix.frac }} fraction bits
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        frac: [4, 28, 16, 8, 24, 2, 30]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Imodules_extra/scudsp/INC -DSCUDSP_FIXED_FRAC_BITS=${{ matrix.frac }} \
+            modules_extra/scudsp/tests/test_fixed.cpp -o /tmp/test_fixed
+          /tmp/test_fixed
