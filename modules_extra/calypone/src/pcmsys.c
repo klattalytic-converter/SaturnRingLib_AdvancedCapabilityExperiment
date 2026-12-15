@@ -408,25 +408,9 @@ static unsigned int	round_up_4(unsigned int bytes)
 	return (bytes + 3) & ~3u;
 }
 
-static short	load_pcm_file(const char * filename, int sampleRate, bool is8Bit)
+// Fill the next PCM control slot for a sound already sitting at scsp_load, and advance scsp_load.
+static short	register_pcm(int32_t file_size, unsigned int playsize, int sampleRate, bool is8Bit)
 {
-	if(!drv_running) return -1;
-	if( (int)scsp_load > 0x7F800) return -1; //Illegal PCM data address, exit
-	if( numberPCMs >= PCM_CTRL_MAX) return -1; //Maximum number of PCMs reached, exit
-
-	int32_t local_name;
-	int32_t file_size = cd_file_size(filename, &local_name);
-	if(file_size <= 0) return -1;
-
-	int32_t max_size = is8Bit ? (64 * 1024) : (128 * 1024);
-	if(file_size > max_size) return -1; //PCM size too large for general-purpose playback [could still work with timed execution & offets]
-
-	file_size = (int32_t)round_up_4((unsigned int)file_size);
-	unsigned int playsize = is8Bit ? (unsigned int)file_size : (unsigned int)file_size >> 1;
-	if(playsize > 0xFFFF || !fits_in_sound_ram(file_size)) return -1;
-
-	if(GFS_Load(local_name, 0, (void *)((unsigned int)scsp_load + SNDRAM), file_size) < 0) return -1;
-
 	volatile _PCM_CTRL * ctrl = &m68k_com->pcmCtrl[numberPCMs];
 	ctrl->hiAddrBits = (unsigned short)( (unsigned int)scsp_load >> 16);
 	ctrl->loAddrBits = (unsigned short)( (unsigned int)scsp_load & 0xFFFF);
@@ -446,6 +430,28 @@ static short	load_pcm_file(const char * filename, int sampleRate, bool is8Bit)
 	return (numberPCMs-1); //Return the PCM # this sound recieved
 }
 
+static short	load_pcm_file(const char * filename, int sampleRate, bool is8Bit)
+{
+	if(!drv_running) return -1;
+	if( (int)scsp_load > 0x7F800) return -1; //Illegal PCM data address, exit
+	if( numberPCMs >= PCM_CTRL_MAX) return -1; //Maximum number of PCMs reached, exit
+
+	int32_t local_name;
+	int32_t file_size = cd_file_size(filename, &local_name);
+	if(file_size <= 0) return -1;
+
+	int32_t max_size = is8Bit ? (64 * 1024) : (128 * 1024);
+	if(file_size > max_size) return -1; //PCM size too large for general-purpose playback [could still work with timed execution & offets]
+
+	file_size = (int32_t)round_up_4((unsigned int)file_size);
+	unsigned int playsize = is8Bit ? (unsigned int)file_size : (unsigned int)file_size >> 1;
+	if(playsize > 0xFFFF || !fits_in_sound_ram(file_size)) return -1;
+
+	if(GFS_Load(local_name, 0, (void *)((unsigned int)scsp_load + SNDRAM), file_size) < 0) return -1;
+
+	return register_pcm(file_size, playsize, sampleRate, is8Bit);
+}
+
 short			load_16bit_pcm(const char * filename, int sampleRate)
 {
 	return load_pcm_file(filename, sampleRate, false);
@@ -454,6 +460,27 @@ short			load_16bit_pcm(const char * filename, int sampleRate)
 short			load_8bit_pcm(const char * filename, int sampleRate)
 {
 	return load_pcm_file(filename, sampleRate, true);
+}
+
+short			load_pcm_memory(const void * data, int size, int sampleRate, bool is8Bit)
+{
+	if(!drv_running || data == 0 || size <= 0) return -1;
+	if( (int)scsp_load > 0x7F800) return -1; //Illegal PCM data address, exit
+	if( numberPCMs >= PCM_CTRL_MAX) return -1; //Maximum number of PCMs reached, exit
+
+	int32_t max_size = is8Bit ? (64 * 1024) : (128 * 1024);
+	if(size > max_size) return -1; //Same limit as load_8bit_pcm and load_16bit_pcm
+
+	int32_t file_size = (int32_t)round_up_4((unsigned int)size);
+	unsigned int playsize = is8Bit ? (unsigned int)file_size : (unsigned int)file_size >> 1;
+	if(playsize > 0xFFFF || !fits_in_sound_ram(file_size)) return -1;
+
+	// data must be 4-byte aligned and readable up to file_size bytes; sound RAM is written in 32-bit words
+	const uint32_t * src = (const uint32_t *)data;
+	volatile uint32_t * dst = (volatile uint32_t *)((unsigned int)scsp_load + SNDRAM);
+	for(int32_t i = 0; i < (file_size >> 2); i++) dst[i] = src[i];
+
+	return register_pcm(file_size, playsize, sampleRate, is8Bit);
 }
 
 // Recursive function to return gcd of a and b

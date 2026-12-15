@@ -50,6 +50,10 @@ The ponèSound documentation in `doc/documentation.md` applies to every ponèSou
 - Streaming (`calypone/pcmstm.h`): `pcm_stream_init`, `pcm_stream_host`, `start_pcm_stream`, `stop_pcm_stream`,
   `start_adx_stream`, `stop_adx_stream`, `add_adx_front_buffer`, `add_adx_back_buffer`, `change_pcm_stream_param`,
   `change_adx_stream_param`, `new_file_request`, `new_special_request`.
+- Packed sound banks (`calypone/snd.hpp`, C++, needs the `decompression` module): `SRL::Calypone::LoadSnd("CAT.SND", sounds, max)`
+  loads every sound in a `.snd` file and fills `sounds[]` with the sound numbers. It uses the new C function
+  `load_pcm_memory(data, size, sampleRate, is8Bit)`, which registers PCM data that is already in memory.
+  Enable with `MODULES_EXTRA = decompression calypone`.
 - Added from Tethys (raw SCSP register fields; a newly loaded sound has all of them off, which gives the
   ponèSound behaviour):
   - `pcm_set_envelope(n, attack, decay1, decay2, decay_level, release)`: EG rates and level, 0..31 each, key rate
@@ -88,3 +92,25 @@ only: its communication struct sits at a different address, so it does not work 
 ## Licence
 
 MIT (ponèSound, (c) 2020 ponut64; Tethys parts, (c) 2024 Teuthida). See `LICENSE`.
+
+## Sound banks (.snd)
+
+A `.snd` file holds several PCM sounds, each LZSS-compressed when that makes it smaller. The format and packer come
+from [Ponesound-SRL](https://github.com/bimmerlabs) (MIT, maschine). Describe the sounds in a `SOUND.json`:
+
+```json
+{
+  "CAT.SND": {
+    "MEOW1.PCM": { "SampleRate": "15360", "BitDepth": "1" },
+    "MEOW2.PCM": { "SampleRate": "15360", "BitDepth": "1" }
+  }
+}
+```
+
+`BitDepth` is `1` for 8-bit PCM and `0` for 16-bit PCM. Put `SOUND.json` and the `.PCM` files in one folder and run
+
+```
+python3 modules_extra/calypone/tools/PcmCompress.py <that folder> <project>/cd/data
+```
+
+The `.snd` file name must be capitals in 8.3 form (`CAT.SND`), or GFS will not find it.
