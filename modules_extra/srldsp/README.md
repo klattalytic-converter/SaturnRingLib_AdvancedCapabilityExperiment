@@ -98,7 +98,40 @@ Fields, comma separated, each at most once per step:
 
 Errors say what conflicts: `TRA: temp[3] and temp[5] in one step (X and B share the TEMP read address)`. The checker also warns about an `mems = mem` closer than 2 steps to its `mrd`, bits no field uses, and a ring operation with no `ring` size.
 
+## The SCU dialect (`.udsp`, `.asm`)
+
+A `.udsp` file holds integer constants and `asm { }` blocks in scu-dsp-asm syntax (the assembler in `modules_extra/scudsp/tools/scu-dsp-asm` is linked into `srldspc`; a plain `.asm` file works too):
+
+```
+const COUNT = 16;                 // becomes COUNT = 16 for the assembler, and #define SCALE_COUNT in the header
+const ADDR = 0xC00000;            // byte address / 8, patched by the SH-2 at load time
+asm {
+        mvi ADDR,pl
+        ...
+LOOP:   mov mc0,y
+        btm
+        end
+}
+```
+
+Constants take `+ - * / % << >> & | ^ ~`, hex and earlier constants. `-D NAME=VALUE` overrides one. Avoid names the assembler reserves (`A`, `P`, `X`, `Y`, `PC`, register names). Line numbers in errors are the `.udsp` lines. `tests/good/scale.udsp` is a full example.
+
+```
+srldspc check  prog.udsp                  # assemble and check
+srldspc build  prog.udsp -o build/        # prog.bin (big-endian words), prog.lst, prog.udsp.h
+srldspc run    prog.udsp --load 0x06000000:in.bin --dump 0x06000000:64:out.bin [--ram 1:0:4] [--max N] [--mem BASE:BYTES]
+srldspc disasm prog.bin                   # text that scu-dsp-asm assembles back to the same words
+```
+
+Checks: 256 words, jump targets in the program, an END, a delay slot after every jump (and none that is itself a jump), the repeated word after LPS, DMA counts over 64 (CT wraps), invalid encodings. Warnings: BTM or a plain word as the last word.
+
+`run` simulates the DSP against 1 MiB of work RAM at `0x06000000` (change with `--mem`). It prints instructions executed (one per word, DMA time not counted) and ends on END. See `docs/scu-sim.md` for what the model covers and how it was checked.
+
+On the Saturn, `<srldsp/srldsp_scu.hpp>` (after `<srl.hpp>`) has `SrlDsp::Scu::Run(SRLDSP_PROG, patches, n)`, `AddressPatch()` to fill an `MVI` placeholder with a buffer address, `Load`, `Start` and `IsRunning`. It has not run on hardware.
+
 ## Unverified on hardware
+
+SCU: the whole SCU side is a model, not a hardware trace. Winder and the SEGA divide agree with it, but the DMA address-add codes other than 0 and 2, DMA into program RAM, the T0 flag and DMA timing are not modelled. The `srldsp_scu.hpp` loader has not run on a Saturn or an emulator.
 
 The NOFL bit of the MPRO word: 8 (Mednafen, Yabause, libavr, the default here) or 15 (MAME). Run the AVR Probe sample, then pass `--nofl-bit 15` here if it says 15, and change `DSP_NOFL_SHIFT` in avr.
 
@@ -106,7 +139,9 @@ The NOFL bit of the MPRO word: 8 (Mednafen, Yabause, libavr, the default here) o
 
 ```
 tests/run_tests.sh      # round trips (7 SEGA images, avr geometry for 1/3/5 streams), refused sources, listings, run,
-                        # and every std kernel on the SCSP model against a C reference
+                        # and every std kernel on the SCSP model against a C reference; SCU: winder/winder2 words equal
+                        # INC/winder_dsp.h, the simulator against C models of both (1000 random cases each), the SEGA
+                        # udiv sample, scale.udsp, and one refused source per SCU check
 ```
 
 CI runs it as `srldsp-host-test`.

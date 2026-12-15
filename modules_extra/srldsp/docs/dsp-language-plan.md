@@ -263,7 +263,7 @@ Uniforms use logical numbers; avr maps them to real COEF slots when an effect sh
 | S1 | Module skeleton, `srldspc` front end, SCSP `steps` blocks, emit, `disasm`, `run`, CI job | Round trips of avr geometry and the 7 SEGA images, checker tests |
 | S2 | SCSP `kernel`: types, uniforms, lane scheduler, COEF/MADRS/MEMS allocation, `report`, `std/` kernels, avr's lane builder `avrKernelBuild` (done, linear kernels: sums of coefficient x input) | Compiled kernels match C references on the SCSP model at their largest lane count; `transform` fits 5 lanes like avr's geometry |
 | S2b | `avrBeginKernel` and kernel buffers in the avr driver (engine 2), Saturn sample, `run` for kernels, nonlinear helpers if the hardware allows | Sample runs on Ymir or a Saturn |
-| U1 | SCU `asm` blocks with names, SCU checks, SCU simulator, `run`, `srlDspScuRun` | winder round trip, winder on the sim matches C |
+| U1 | SCU `asm` blocks with names, SCU checks, SCU simulator, `run`, `srlDspScuRun` (done; simulator written from the SEGA manual and checked on winder and udiv, see `scu-sim.md`) | winder round trip, winder on the sim matches C |
 | U2 | SCU `kernel`: types, vectors and matrices, `for each` with double-buffered DMA, `loop`, `if`, list scheduling with packing, `std/3d.udsp` | 3D tests match C, cycle report |
 | U3 | Modulo scheduling for inner loops | `xform` within 10% of hand-written |
 | S3 | SCSP `effect` blocks, delays, `std/audio.sdsp`, modulated taps | Effect golden tests |

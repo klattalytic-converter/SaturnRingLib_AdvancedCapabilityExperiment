@@ -1,0 +1,3 @@
+// expect: unknown name 'LIMIT'
+const COUNT = LIMIT + 1;
+asm { end }

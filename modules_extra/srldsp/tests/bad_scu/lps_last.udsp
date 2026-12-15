@@ -1,0 +1,5 @@
+// expect: LPS needs the word it repeats
+asm {
+    end
+    lps
+}

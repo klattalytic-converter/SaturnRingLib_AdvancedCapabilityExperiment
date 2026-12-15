@@ -1,0 +1,6 @@
+// expect: jump to word 200, the program has
+asm {
+    jmp 200
+    nop
+    end
+}

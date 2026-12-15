@@ -1,0 +1,5 @@
+// expect: no END or ENDI
+asm {
+    mov 1,ct0
+    mov 2,ct1
+}

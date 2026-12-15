@@ -1,0 +1,30 @@
+// Multiplies 16 words in work RAM by 3, in place. The SH-2 patches ADDR (the byte address divided by 8, the same trick
+// winder uses) before the program is loaded; the default is the start of high work RAM.
+const COUNT = 16;
+const SCALE = 3;
+const ADDR = 0xC00000;
+
+asm {
+        clr a
+        mvi ADDR,pl
+        add     mov alu,a           ; A = ADDR
+        sl      mov alu,a           ; A = ADDR * 2, a word address
+        mov all,ra0
+        mov all,wa0
+        mov 0,ct0
+        dmah2 d0,mc0,COUNT          ; RAM0 = the words, RA0 stays
+        mov 0,ct0
+        mov 0,ct1
+        mvi SCALE,rx
+        mov COUNT-1,lop
+        mov LOOP,top
+LOOP:   mov mc0,y
+        mov mul,p   clr a
+        ad2         mov alu,a
+        mov all,mc1
+        btm
+        nop                         ; delay slot of BTM
+        mov 0,ct1
+        dmah2 mc1,d0,COUNT          ; RAM1 back to the same words
+        end
+}

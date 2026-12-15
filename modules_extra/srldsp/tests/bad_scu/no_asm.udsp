@@ -1,0 +1,2 @@
+// expect: the file has no asm block
+const LIMIT = 1;

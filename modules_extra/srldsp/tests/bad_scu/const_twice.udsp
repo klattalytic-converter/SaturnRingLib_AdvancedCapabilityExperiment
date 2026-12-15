@@ -1,0 +1,4 @@
+// expect: const LIMIT is defined twice
+const LIMIT = 1;
+const LIMIT = 2;
+asm { end }

@@ -1,0 +1,5 @@
+// expect: a jump needs a delay slot
+asm {
+    end
+    jmp 0
+}
