@@ -1,7 +1,8 @@
 # CalyPonè (`modules_extra/calypone`)
 
-SCSP sound driver for SRL: ponut64's ponèSound (68K driver plus SH-2 library) with SCSP slot and DSP features
-taken from Teuthida's Tethys. It plays 8-bit and 16-bit PCM, ADX (4-bit compressed, decoded by the 68K),
+SCSP sound driver for SRL: Ponut64's ponèSound ([ponut64/SCSP_poneSound](https://github.com/ponut64/SCSP_poneSound);
+68K driver plus SH-2 library) with SCSP slot and DSP features from Neosquid's Tethys
+([Teuthida255/Tethys](https://github.com/Teuthida255/Tethys)). See `NOTICE.md` for credits. It plays 8-bit and 16-bit PCM, ADX (4-bit compressed, decoded by the 68K),
 PCM/ADX streams from CD, and sets the CD-DA level. Supported module; SRL's own sound API stays the main tool.
 
 ## Requirements
@@ -91,7 +92,7 @@ only: its communication struct sits at a different address, so it does not work 
 
 ## Licence
 
-MIT (ponèSound, (c) 2020 ponut64; Tethys parts, (c) 2024 Teuthida). See `LICENSE`.
+MIT (ponèSound, (c) 2020 ponut64; Tethys parts, (c) 2024 Teuthida, the GitHub account of Neosquid). See `LICENSE` and `NOTICE.md`.
 
 ## Sound banks (.snd)
 

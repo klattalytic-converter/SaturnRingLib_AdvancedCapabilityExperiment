@@ -3,7 +3,7 @@
 libavr runs 3x4 fixed-point matrix x vector transforms on the SCSP's sound DSP, with the sound 68K as a
 timing helper. It transforms up to 5 vertex streams with their own matrix; each stream advances one
 vertex per audio sample (44100 per second). The SH-2 starts a batch and collects the results later; it is
-free in between. Upstream: AVR by "saturn-examples contributors", MIT licence (`LICENSE.txt`).
+free in between. Credit: libavr is by JollyRodgerXP ([Jollyrogerxp/AVR](https://github.com/Jollyrogerxp/AVR)). See `NOTICE.md` and `LICENSE.txt` (MIT).
 
 > **Two engines.** `AVR_ENGINE = 2` (default) has no 68K program: the DSP takes the vertex index from a counter word in sound
 > RAM, so avr only needs the SCSP DSP and one 128 KB window of sound RAM and works beside a sound driver (the SGL driver, calypone).
@@ -239,3 +239,7 @@ What fits beside n streams (steps, COEF, MADRS, MEMS of the 128, 64, 32, 32 avai
 
 So "HybridLow" is REVERB01 with 3 streams, and DLY leaves 4. Switching modes at run time, the CD flag and a ring beside the
 geometry window are the next step (the geometry data must sit above the ring words).
+
+## Kernels from srldspc (modules_extra/srldsp)
+
+`src/avr_kernel.c` and `INC/libavr/avr_kernel.h` build the DSP program for a stream kernel compiled by `srldspc`: the counter preamble of geometry v2, then n copies (lanes) of the kernel's lane program with their slots moved. No hardware access; the host test in `srldsp/tests` runs every standard kernel on the SCSP model. The driver call that starts a kernel from game code comes in a later step.

@@ -1,0 +1,5 @@
+// Diffuse term of one normal: shade = l . n + ambient. The light direction and the ambient term are the same for every
+// lane, so they are shared and take no per-lane COEF. Add a bias or clamp on the SH-2 (the DSP only sums terms).
+kernel light(in n: i16[3], out shade: i16, shared uniform l: coef[3], shared uniform ambient: coef) {
+    shade = l[0] * n[0] + l[1] * n[1] + l[2] * n[2] + ambient;
+}

@@ -1,0 +1,2 @@
+// expect: two inputs cannot be multiplied
+kernel k(in a: i16[2], out o: i16) { o = a[0] * a[1]; }

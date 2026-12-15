@@ -1,0 +1,2 @@
+// expect: a subtracted uniform is not supported
+kernel k(in x: i16, out o: i16, uniform u: coef) { o = 0.5 * x - u * x; }

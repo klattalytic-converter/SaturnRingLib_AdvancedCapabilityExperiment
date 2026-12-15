@@ -1,0 +1,2 @@
+// expect: does not fit the DSP even with one lane
+kernel k(in a: i16[16], out o: i16[15]) { for i in 0..15 { o[i] = 0.5 * a[0]; } }

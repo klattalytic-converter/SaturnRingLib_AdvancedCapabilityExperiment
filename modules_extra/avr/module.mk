@@ -55,6 +55,7 @@ CCFLAGS += -DAVR_ENGINE=2 -DSRL_SCSP_DSP_OWNER_AVR=1 -DAVR_WINDOW_BASE=$(strip $
 
 MODULE_SOURCES += $(AVR_DIR)/src/avr_dsp_program.c \
                   $(AVR_DIR)/src/avr_geo2.c \
+                  $(AVR_DIR)/src/avr_kernel.c \
                   $(AVR_DIR)/src/avr2.c \
                   $(AVR_DIR)/src/avr_math.c
 

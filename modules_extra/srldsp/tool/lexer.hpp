@@ -16,7 +16,7 @@ struct Token {
     Loc loc;
 };
 
-// Punctuation tokens: ( ) [ ] { } , ; : @ = + - * / += << >>
+// Punctuation tokens: ( ) [ ] { } , ; : @ = + - * / += << >> ..
 std::vector<Token> lex(const std::string &src, Diags &diags);
 
 } // namespace srldsp

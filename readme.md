@@ -40,6 +40,13 @@
 ## About this fork
 This is an experimental fork of [ReyeMe/SaturnRingLib](https://github.com/ReyeMe/SaturnRingLib). It tracks upstream and adds extra modules and build features that upstream does not carry. Upstream's licence and credits stay as they are.
 
+### Credits for the extra modules
+- **libavr** (`modules_extra/avr`): JollyRodgerXP, [Jollyrogerxp/AVR](https://github.com/Jollyrogerxp/AVR). MIT, see `modules_extra/avr/LICENSE.txt`.
+- **CalyPonè** (`modules_extra/calypone`): Ponut64, [ponut64/SCSP_poneSound](https://github.com/ponut64/SCSP_poneSound), and Neosquid, [Teuthida255/Tethys](https://github.com/Teuthida255/Tethys). MIT, see `modules_extra/calypone/LICENSE`.
+- **scu-dsp-asm** (inside `modules_extra/scudsp`): buhman, [buhman/scu-dsp-asm](https://github.com/buhman/scu-dsp-asm), used with the author's credit. See `modules_extra/scudsp/NOTICE.md`.
+- The SCSP DSP model in `modules_extra/avr/test` follows MAME's `scspdsp.cpp` (ElSemi and R. Belmont, BSD-3-Clause). See `modules_extra/avr/test/NOTICE.md`.
+Each module's own `NOTICE.md` or `LICENSE` says what was changed.
+
 What differs from upstream:
 
 - `modules/sgl/SRC/srl_malloc.cxx` is built into every project. It provides `malloc`, `free`, `calloc`, `realloc`, `memalign` and the nothrow and aligned forms of `new`/`delete` on the SRL heap, so library code that allocates never pulls in newlib's heap. Alignment above 4 bytes is not supported: those calls return null, and aligned `new` halts with a message. If newlib's `_sbrk` is ever called, the program halts with a message.

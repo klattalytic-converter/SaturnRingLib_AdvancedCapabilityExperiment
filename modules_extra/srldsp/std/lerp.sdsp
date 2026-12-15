@@ -1,0 +1,7 @@
+// o = s * a + t * b, with s = 1 - t supplied by the caller (COEF cannot hold 1.0, so s and t are 0.99976 at most).
+// The weights are shared by all lanes.
+kernel lerp(in a: i16[3], in b: i16[3], out o: i16[3], shared uniform s: coef, shared uniform t: coef) {
+    for i in 0..3 {
+        o[i] = s * a[i] + t * b[i];
+    }
+}
