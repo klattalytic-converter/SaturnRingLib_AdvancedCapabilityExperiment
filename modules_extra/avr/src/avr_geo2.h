@@ -23,14 +23,22 @@
 #define GEO2_MAX_VERTS       2046
 #define GEO2_START_WORD(n)   ((uint16_t)((GEO2_PARK_INDEX - (n)) * 16))
 
-// MADRS / MEMS / COEF slots. Streams take MADRS 0..29 (in, out) as in v1; two more slots follow.
-#define GEO2_MADRS_CONST     (2 * GEO_NUM_STREAMS * GEO_NUM_COMPS)
-#define GEO2_MADRS_COUNTER   (GEO2_MADRS_CONST + 1)
-#define GEO2_MADRS_IN(stream, comp)   ((stream) * GEO_NUM_COMPS + (comp))
-#define GEO2_MADRS_OUT(stream, comp)  (GEO_NUM_STREAMS * GEO_NUM_COMPS + (stream) * GEO_NUM_COMPS + (comp))
-#define GEO2_MEMS_COUNTER    (GEO_NUM_STREAMS * GEO_NUM_COMPS + 1)
-#define GEO2_COEF_HALF       (GEO_NUM_STREAMS * COEF_STRIDE)
-#define GEO2_COEF_STEP       (GEO_NUM_STREAMS * COEF_STRIDE + 1)
+// MADRS / MEMS / COEF slots for n streams (n <= 5), so that an effect can take the slots above them:
+//   MADRS: inputs 0..3n-1, outputs 3n..6n-1, then the constant word and the counter word
+//   MEMS:  stream inputs 0..3n-1, then the constant and the counter
+//   COEF:  12 per stream, then the two counter entries
+#define GEO2_MADRS_IN(stream, comp)       ((stream) * GEO_NUM_COMPS + (comp))
+#define GEO2_MADRS_OUT(n, stream, comp)   ((n) * GEO_NUM_COMPS + (stream) * GEO_NUM_COMPS + (comp))
+#define GEO2_MADRS_CONST(n)               (2 * (n) * GEO_NUM_COMPS)
+#define GEO2_MADRS_COUNTER(n)             (GEO2_MADRS_CONST(n) + 1)
+#define GEO2_MADRS_COUNT(n)               (GEO2_MADRS_CONST(n) + 2)
+#define GEO2_MEMS_CONST(n)                ((n) * GEO_NUM_COMPS)
+#define GEO2_MEMS_COUNTER(n)              (GEO2_MEMS_CONST(n) + 1)
+#define GEO2_MEMS_COUNT(n)                (GEO2_MEMS_CONST(n) + 2)
+#define GEO2_COEF_HALF(n)                 ((n) * COEF_STRIDE)
+#define GEO2_COEF_STEP(n)                 (GEO2_COEF_HALF(n) + 1)
+#define GEO2_COEF_COUNT(n)                (GEO2_COEF_HALF(n) + 2)
+#define GEO2_STEPS(n)                     (GEO2_COUNTER_STEPS + (n) * GEO2_STREAM_STEPS)
 #define GEO2_COEF_HALF_VALUE 0x4000    // Y = 0x800, X * Y >> 12 = X / 2
 #define GEO2_COEF_STEP_VALUE 0x0800    // Y = 0x100, K (0x10000) * Y >> 12 = 4096, one vertex index in acc units
 
@@ -38,8 +46,10 @@
 // Returns the number of steps used.
 int dsp_geo2_build(uint64_t mpro[DSP_TOTAL_STEPS], int first, int nStreams);
 
+// ... the COEF slots can start above 0 for an effect that comes first: not supported, geometry always starts at slot 0.
+
 // The two counter COEF entries (all 64 are written by the caller; this fills only these two).
-void dsp_geo2_coef(int16_t coef[DSP_COEF_COUNT]);
+void dsp_geo2_coef(int16_t coef[DSP_COEF_COUNT], int nStreams);
 
 // MADRS for one buffer: region word offsets (inRegion[stream][comp], outRegion[stream][comp], relative to the window)
 // are shifted so that vertex i sits at region + i, whatever n is. constWord and counterWord are window offsets.

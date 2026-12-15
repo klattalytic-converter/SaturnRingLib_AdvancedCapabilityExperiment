@@ -29,7 +29,7 @@ static void load_dsp(ScspDsp *d, int streams)
 {
     uint64_t mpro[DSP_TOTAL_STEPS];
     memset(mpro, 0, sizeof mpro);
-    CHECK(dsp_geo2_build(mpro, 0, streams) == GEO2_COUNTER_STEPS + streams * GEO2_STREAM_STEPS);
+    CHECK(dsp_geo2_build(mpro, 0, streams) == GEO2_STEPS(streams));
     for (int i = 0; i < DSP_TOTAL_STEPS; i++)
         scspdsp_set_step(d, i, mpro[i]);
 }
@@ -59,7 +59,7 @@ static void setup_batch(ScspDsp *d, Batch *b, int streams, int n, int seed)
             WIN[b->outReg[s][c] + n] = 0;
         }
     }
-    dsp_geo2_coef(coef);
+    dsp_geo2_coef(coef, streams);
     for (int i = 0; i < DSP_COEF_COUNT; i++)
         d->coef[i] = coef[i];
     uint16_t madrs[DSP_MADRS_COUNT];

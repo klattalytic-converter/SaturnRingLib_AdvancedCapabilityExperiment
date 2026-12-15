@@ -71,8 +71,8 @@ static void write_idle_madrs(void)
 
     for (int i = 0; i < DSP_MADRS_COUNT; i++)
         madrs[i] = WIN_IDLE_MADRS;
-    madrs[GEO2_MADRS_CONST] = WIN_CONST;
-    madrs[GEO2_MADRS_COUNTER] = WIN_COUNTER;
+    madrs[GEO2_MADRS_CONST(GEO2_MAX_STREAMS)] = WIN_CONST;
+    madrs[GEO2_MADRS_COUNTER(GEO2_MAX_STREAMS)] = WIN_COUNTER;
 }
 
 int avrDspConfigure(const AvrDspConfig *cfg)
@@ -118,12 +118,12 @@ int avrInit(void)
 
     for (int i = 0; i < DSP_COEF_COUNT; i++)
         coef[i] = 0;
-    dsp_geo2_coef(coef);
+    dsp_geo2_coef(coef, GEO2_MAX_STREAMS);
     dsp_write_coef_table(coef);
     write_idle_madrs();
 
     dsp_geo2_build(mpro, 0, GEO2_MAX_STREAMS);
-    for (int i = GEO2_COUNTER_STEPS + GEO2_MAX_STREAMS * GEO2_STREAM_STEPS; i < DSP_TOTAL_STEPS; i++)
+    for (int i = GEO2_STEPS(GEO2_MAX_STREAMS); i < DSP_TOTAL_STEPS; i++)
         mpro[i] = DSP_NOP;
     dsp_write_mpro(mpro);
 

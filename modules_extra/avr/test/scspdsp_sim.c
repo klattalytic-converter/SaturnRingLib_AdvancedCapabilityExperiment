@@ -94,6 +94,7 @@ void scspdsp_step_sample(ScspDsp *d)
         acc = d->acc; memval = d->memval; frc = d->frc_reg; yreg = d->y_reg; adrs = d->adrs_reg;
     }
     d->mem_reads = d->mem_writes = 0;
+    memset(d->efreg, 0, sizeof d->efreg);     // EFREG is cleared at the start of every sample, as in MAME
 
     for (int step = 0; step < SIM_STEPS; step++) {
         if (d->pre_step)

@@ -219,3 +219,23 @@ MODULES_EXTRA = avr
   checks them and the whole path on the Saturn or in an emulator that models the DSP.
 - Host tests: `test/scspdsp_sim_test.c` and `test/avr_geo2_test.c` run the program on a C model of the DSP (counter, park,
   any DEC, a lost start write).
+
+### Effect sections and the composer (host-tested, not wired into `avrInit` yet)
+
+`src/avr_effect.{h,c}` reads a SEGA `.EXB` image into an `AvrEffect` (steps, COEF, MADRS and MEMS used, ring size, which
+MIXS/EXTS/EFREG it touches) and `avrCompose()` puts it next to the geometry program for 0..5 streams: steps above the
+geometry, COEF, MADRS and MEMS numbers moved above its own. `test/avr_effect_test.c` runs each effect alone and beside the
+geometry on the DSP model; EFREG output and ring contents are bit-identical and the vertices stay right.
+
+What fits beside n streams (steps, COEF, MADRS, MEMS of the 128, 64, 32, 32 available; ring size code in brackets):
+
+| Image | Steps | COEF | MADRS | MEMS | Ring | Fits beside n streams |
+| --- | --- | --- | --- | --- | --- | --- |
+| REVERB01 | 36 | 22 | 10 | 9 | 1 (16K words) | 0 to 3 |
+| DLY | 26 | 14 | 3 | 4 | 1 | 0 to 4 |
+| 3BANDANA | 58 | 38 | 0 | 0 | none | 0 to 2 |
+| BOOTSE | 76 | 41 | 13 | 9 | 2 | 0 to 1 |
+| REVERB02, SURROUND, VC_PS | 84 to 98 | 31 to 48 | 4 to 32 | 4 to 23 | 2 | 0 |
+
+So "HybridLow" is REVERB01 with 3 streams, and DLY leaves 4. Switching modes at run time, the CD flag and a ring beside the
+geometry window are the next step (the geometry data must sit above the ring words).
