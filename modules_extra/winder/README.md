@@ -29,7 +29,7 @@ The SCU DSP is time-shared with LIBCPK (Cinepak). Reload winder before each use 
 ## Provenance
 
 - `asm/`: copies of upstream `winder.asm` and `winder2.asm`. The "P64" header tag suggests ponut64 as author (not confirmed). No upstream licence is stated.
-- `INC/winder_dsp.h`: generated (see `GENERATED.txt`) with buhman/scu-dsp-asm, commit c88a3ec, plus a one-line DMAH fix. The assembler is not shipped (no licence file). Not compared with dspasm.exe.
+- `INC/winder_dsp.h`: generated (see `GENERATED.txt`) with buhman/scu-dsp-asm (shipped in `modules_extra/scudsp`, with its DMAH fix). Not compared with dspasm.exe.
 - `saturnringlib/srl_scu_dsp.hpp` reproduces these words exactly (host test: both programs match; input was a syntax-only translation by `tests/asm2cpp.py`).
 
 ## Verification

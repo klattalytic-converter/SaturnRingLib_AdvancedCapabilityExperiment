@@ -101,6 +101,7 @@ extern "C" {
 #define SDRV_ERR_MEMORY		(-3)
 #define SDRV_ERR_NO_REPLY	(-4)
 #define SDRV_ERR_DSP_MEMORY	(-5)
+#define SDRV_ERR_DSP_OWNER	(-6)
 //////////////////////////////////////////////////////////////////////////////
 // SCSP features carried over from Tethys
 #define DSP_EFFECT_OUTPUTS	(16)
@@ -212,6 +213,11 @@ void	pcm_clear_slot_parameters(short pcmNumber);
 // SCSP DSP (Tethys effect images: 1280 bytes = COEF, MADRS and MPRO from 0x25B00700 to 0x25B00BFF)
 //
 short	load_dsp_effect(const char * filename);
+
+// Sound RAM above `sound_ram_offset` is left alone, for example for avr's window (avrWindowBase()). Call it before loading
+// samples. Fails with SDRV_ERR_MEMORY if samples already reach that far. pcm_sample_limit() is the current end.
+short	pcm_reserve_top(unsigned int sound_ram_offset);
+unsigned int	pcm_sample_limit(void);
 void	dsp_set_effect_level(short output, unsigned char level, unsigned char pan);
 
 //

@@ -52,7 +52,8 @@ enum {
     AVR_DSP_ERR_COEF      = -5,  // YSEL = COEF with a COEF index below AVR_DSP_USER_COEF_FIRST
     AVR_DSP_ERR_BOUNDARY  = -6,  // boundary step uses EWT/TWT/FRCL/ADRL or BSEL without ZERO
     AVR_DSP_ERR_FIELD     = -7,  // reserved bit 7/15/44/63 set, or IRA 0x32..0x3F read
-    AVR_DSP_ERR_BUSY      = -8   // avrDspConfigure called while libavr is initialized
+    AVR_DSP_ERR_BUSY      = -8,  // avrDspConfigure called while libavr is initialized
+    AVR_DSP_ERR_ENGINE    = -9   // engine 2 has no caller program yet (effect sections replace it)
 };
 
 typedef struct {

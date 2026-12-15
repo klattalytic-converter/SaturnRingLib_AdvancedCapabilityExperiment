@@ -45,3 +45,17 @@ Raw next  = Mul(speed, FromInt(3));
 ## Tests
 
 `tests/test_fixed.cpp` runs on a host. CI builds and runs it once per format.
+
+## Assembling SCU-DSP programs
+
+`tools/scu-dsp-asm` is buhman's assembler for SEGA-syntax SCU-DSP source (credit and licence note: `NOTICE.md`).
+`tools/scudsp-asm.sh` builds it on first use (host g++ with C++20, build files in `$SCUDSP_ASM_CACHE`, default
+`/tmp/scudsp-asm`) and runs it:
+
+```
+tools/scudsp-asm.sh input.asm output.bin      # raw big-endian words
+tools/scudsp-asm.sh -s input.asm output.inc   # "0xXXXXXXXX, // disassembly", one line per word
+```
+
+With `MODULES_EXTRA = scudsp` the make variable `SCUDSP_ASM` holds that script's path. `tests/test_asm.sh` checks the
+DMAH fix and rebuilds the winder programs. `tools/sega/` has SEGA's `DSPASM.EXE` and `DSPSIM.EXE` for DOSBox.

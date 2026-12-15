@@ -5,6 +5,13 @@ timing helper. It transforms up to 5 vertex streams with their own matrix; each 
 vertex per audio sample (44100 per second). The SH-2 starts a batch and collects the results later; it is
 free in between. Upstream: AVR by "saturn-examples contributors", MIT licence (`LICENSE.txt`).
 
+> **Two engines.** `AVR_ENGINE = 2` (default) has no 68K program: the DSP takes the vertex index from a counter word in sound
+> RAM, so avr only needs the SCSP DSP and one 128 KB window of sound RAM and works beside a sound driver (the SGL driver, calypone).
+> The API below is the same for both engines. Engine 2 is new and has run on a host model of the DSP only; see "Engine 2" at the
+> end and `Samples/Modules - AVR Probe`. `AVR_ENGINE = 1` is the engine described in the rest of this file and needs
+> `SRL_USE_SGL_SOUND_DRIVER = 0` and no other SCSP owner. The caller-program feature ("Free DSP steps", `avrDspConfigure`) is
+> engine 1 only until effect sections replace it. Design: `docs/avr-modes-design-v2.md`.
+
 ## Enable
 
 In the project makefile:
@@ -148,6 +155,11 @@ Host test: `cd test && gcc -std=c11 -DAVR_RING_RBL=2 -I../src -I../INC host_dsp_
 program, COEF and MADRS hash to the value from the code before this feature (`AVR_RING_RBL` 2, little-endian
 host), the AVR resource use listed above, relocation, the sample effect merge and every rule.
 
+`test/scspdsp_sim.{h,c}` is a host model of the SCSP DSP (after MAME's `scspdsp.cpp`, BSD-3-Clause), and
+`test/scspdsp_sim_test.c` runs libavr's geometry program on it (results within 1 of the exact matrix product), plus
+ring delay, PACK/UNPACK and TABLE/ADREB/NXADR addressing. It is the base for the avr v2 work in
+`plans/avr-modes-design-v2.md`. Build line in the file header.
+
 ## Sample
 
 `Samples/Modules - AVR`: icosahedron (streams 0-2) and cube (streams 3-4) with two matrices, drawn as
@@ -181,3 +193,49 @@ block, so it does not depend on `AVR_RING_RBL`.
   audio output and AVR results with the merged program on hardware or an emulator with DSP timing.
 - Not run on hardware. DSP arithmetic and pipeline timing: checked against the Mednafen and Yabause DSP
   sources only.
+
+## Engine 2
+
+```make
+MODULES_EXTRA = avr
+# AVR_WINDOW_BASE = 0x5E000   # byte offset of the 128 KB window in sound RAM, a multiple of 0x2000
+```
+
+- Takes over only the SCSP DSP (MPRO, COEF, MADRS, RBC) and the window. It does not touch the 68K, the timers, the
+  interrupt registers or the rest of sound RAM. `module.mk` sets `SRL_SCSP_DSP_OWNER := avr` so a second DSP user fails at
+  make time. The default window (0x5E000 to 0x7E000) sits at the top of calypone's sample area. Choose `AVR_WINDOW_BASE` so it does not
+  overlap the sound driver's data.
+- Beside calypone: call `pcm_reserve_top(avrWindowBase())` before loading samples; calypone's `load_dsp_effect()` then returns
+  `SDRV_ERR_DSP_OWNER`, because avr owns the DSP program (effect sections will merge both later).
+- `avrInit()` sets MEM4MB, clears MPRO, loads the geometry program and parks it. It returns 0 (no hardware wait).
+- A batch is started with one write of the start value into the counter word at window word 0x11 and ends when that word's
+  index (`word >> 4`) reaches 2047. The program keeps running while parked and rewrites one pad word per region.
+  If the start write lands between the DSP's read and write of the counter in the same sample it is lost; `avrBegin` sees
+  the counter still parked and writes again (up to 8 times, `avrStartRetries()` counts them).
+- At least 16 vertices are processed per batch (shorter buffers are padded with zeros), at most 2046 per stream. Streams
+  share one counter, so a batch takes as many samples as the longest stream.
+- Memory: 30 regions of `n + 1` words per buffer, in the window from word 0x1800 on.
+- Not verified on hardware: the NOFL bit position, TABLE address wrap and the start-write race. `Samples/Modules - AVR Probe`
+  checks them and the whole path on the Saturn or in an emulator that models the DSP.
+- Host tests: `test/scspdsp_sim_test.c` and `test/avr_geo2_test.c` run the program on a C model of the DSP (counter, park,
+  any DEC, a lost start write).
+
+### Effect sections and the composer (host-tested, not wired into `avrInit` yet)
+
+`src/avr_effect.{h,c}` reads a SEGA `.EXB` image into an `AvrEffect` (steps, COEF, MADRS and MEMS used, ring size, which
+MIXS/EXTS/EFREG it touches) and `avrCompose()` puts it next to the geometry program for 0..5 streams: steps above the
+geometry, COEF, MADRS and MEMS numbers moved above its own. `test/avr_effect_test.c` runs each effect alone and beside the
+geometry on the DSP model; EFREG output and ring contents are bit-identical and the vertices stay right.
+
+What fits beside n streams (steps, COEF, MADRS, MEMS of the 128, 64, 32, 32 available; ring size code in brackets):
+
+| Image | Steps | COEF | MADRS | MEMS | Ring | Fits beside n streams |
+| --- | --- | --- | --- | --- | --- | --- |
+| REVERB01 | 36 | 22 | 10 | 9 | 1 (16K words) | 0 to 3 |
+| DLY | 26 | 14 | 3 | 4 | 1 | 0 to 4 |
+| 3BANDANA | 58 | 38 | 0 | 0 | none | 0 to 2 |
+| BOOTSE | 76 | 41 | 13 | 9 | 2 | 0 to 1 |
+| REVERB02, SURROUND, VC_PS | 84 to 98 | 31 to 48 | 4 to 32 | 4 to 23 | 2 | 0 |
+
+So "HybridLow" is REVERB01 with 3 streams, and DLY leaves 4. Switching modes at run time, the CD flag and a ring beside the
+geometry window are the next step (the geometry data must sit above the ring words).

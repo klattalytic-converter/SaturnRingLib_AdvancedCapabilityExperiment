@@ -190,7 +190,7 @@ short	add_raw_pcm_buffer(bool is8Bit, short sampleRate, int size)
 	
 	if(!sdrv_running() || numberPCMs >= PCM_CTRL_MAX) return -1;
 	if( (int)scsp_load > 0x7F800) return -1; //Illegal PCM data address, exit
-	if((unsigned int)scsp_load + size > (unsigned int)(PCMEND - SNDRAM)) return -1;
+	if((unsigned int)scsp_load + size > pcm_sample_limit()) return -1;
 	
 	m68k_com->pcmCtrl[numberPCMs].hiAddrBits = (unsigned short)( (unsigned int)scsp_load >> 16);
 	m68k_com->pcmCtrl[numberPCMs].loAddrBits = (unsigned short)( (unsigned int)scsp_load & 0xFFFF);
@@ -220,7 +220,7 @@ short	add_adx_front_buffer(short bit_rate)
 	if( (int)scsp_load > 0x7F800) return -1; //Illegal PCM data address, exit
 
 	int adx_buf_sz = (18 * 1024);
-	if((unsigned int)scsp_load + adx_buf_sz > (unsigned int)(PCMEND - SNDRAM)) return -1;
+	if((unsigned int)scsp_load + adx_buf_sz > pcm_sample_limit()) return -1;
 	/**
 	NOTICE:
 	When playing this back, you will need to offset the start by 2 frames.
