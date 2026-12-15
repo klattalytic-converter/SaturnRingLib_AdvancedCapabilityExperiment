@@ -42,6 +42,7 @@ This is an experimental fork of [ReyeMe/SaturnRingLib](https://github.com/ReyeMe
 
 What differs from upstream:
 
+- `modules/sgl/SRC/srl_malloc.cxx` is built into every project. It provides `malloc`, `free`, `calloc`, `realloc`, `memalign` and the nothrow and aligned forms of `new`/`delete` on the SRL heap, so library code that allocates never pulls in newlib's heap. Alignment above 4 bytes is not supported: those calls return null, and aligned `new` halts with a message. If newlib's `_sbrk` is ever called, the program halts with a message.
 - `SRL_SCSP_OWNER` is reset in `shared.mk` before modules load. Modules that take over the sound chip (avr, calypone) use it to refuse to build together.
 - Extra modules live in `modules_extra/<name>/` and are enabled with `MODULES_EXTRA = <name>` in a project makefile. They are being added one at a time; see the pull request list for what has landed.
 
