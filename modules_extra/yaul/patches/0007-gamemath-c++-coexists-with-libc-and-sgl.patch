@@ -1,0 +1,72 @@
+--- a/INC/gamemath/angle.h
++++ b/INC/gamemath/angle.h
+@@ -189,11 +189,11 @@
+ constexpr inline angle_t angle_t::from_rad_double(double rad) {
+     constexpr double _2pi = 2.0 * M_PI;
+ 
+-    return angle_t{fix16_t::from_double(fmod(rad + _2pi, _2pi) / _2pi).fractional()};
++    return angle_t{fix16_t::from_double(gamemath_fmod(rad + _2pi, _2pi) / _2pi).fractional()};
+ }
+ 
+ constexpr inline angle_t angle_t::from_deg_double(double value) {
+-    return angle_t{fix16_t::from_double(fmod(value + 360.0, 360.0) / 360.0).fractional()};
++    return angle_t{fix16_t::from_double(gamemath_fmod(value + 360.0, 360.0) / 360.0).fractional()};
+ }
+ 
+ inline size_t angle_t::to_string(char* buffer, int32_t decimals) const { return fix16_t{(uint32_t)value}.to_string(buffer, decimals); }
+--- a/INC/gamemath/defs.h
++++ b/INC/gamemath/defs.h
+@@ -11,7 +11,9 @@
+ #include <stdint.h>
+ 
+ /* pi */
++#ifndef M_PI
+ #define M_PI       (3.14159265358979323846f)
++#endif
+ /* pi/2 */
+ #define M_PI_2     (1.57079632679489661923f)
+ /* pi/4 */
+@@ -204,18 +206,6 @@
+               long: abs_long,                                                  \
+          long long: abs_llong,                                                 \
+          default: "bad type for abs")(a)
+-#else
+-static inline char abs(char _a) { return (_a < 0) ? -_a : _a; }
+-
+-static inline signed char abs(signed char _a) { return (_a < 0) ? -_a : _a; }
+-
+-static inline short abs(short _a) { return (_a < 0) ? -_a : _a; }
+-
+-static inline int abs(int _a) { return (_a < 0) ? -_a : _a; }
+-
+-static inline long abs(long _a) { return __builtin_labs(_a); }
+-
+-static inline long long abs(long long _a) { return __builtin_llabs(_a); }
+ #endif
+ #endif /* !abs */
+ 
+--- a/INC/gamemath/fix16.h
++++ b/INC/gamemath/fix16.h
+@@ -367,7 +367,7 @@
+ 
+ #if defined(__cplusplus)
+ static inline fix16_t abs(fix16_t a) {
+-    return fix16_t{::abs(a.value)};
++    return fix16_t{(a.value < 0) ? -a.value : a.value};
+ }
+ 
+ constexpr fix16_t operator"" _fp(long double v) { return fix16_t::from_double(v); }
+--- a/INC/gamemath/float.h
++++ b/INC/gamemath/float.h
+@@ -16,9 +16,9 @@
+ /// @ingroup MATH
+ 
+ #if defined(__cplusplus)
+-constexpr static inline double fmod(double x, double y) { return (x - static_cast<int>(x / y) * y); }
++constexpr static inline double gamemath_fmod(double x, double y) { return (x - static_cast<int>(x / y) * y); }
+ 
+-constexpr static inline float fmodf(float x, float y) { return (x - static_cast<int>(x / y) * y); }
++constexpr static inline float gamemath_fmodf(float x, float y) { return (x - static_cast<int>(x / y) * y); }
+ #endif /* !__cplusplus */
+ 
+ #endif /* !_YAUL_GAMEMATH_FLOAT_H_ */

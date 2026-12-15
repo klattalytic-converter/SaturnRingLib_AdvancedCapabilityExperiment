@@ -1,0 +1,11 @@
+--- a/src/menu/menu.c
++++ b/src/menu/menu.c
+@@ -10,7 +10,7 @@
+ #include <assert.h>
+ #include <stdlib.h>
+ 
+-#include <yaul.h>
++#include <yaul_srl/dbgio.h>
+ 
+ #include "menu.h"
+ 

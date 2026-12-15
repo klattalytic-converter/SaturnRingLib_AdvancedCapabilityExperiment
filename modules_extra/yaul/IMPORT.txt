@@ -1,0 +1,70 @@
+Upstream
+--------
+Project:  Yaul (libyaul), https://github.com/yaul-org/libyaul
+Version:  0.3.1 (VERSION file of the "develop" snapshot libyaul-develop that was imported)
+Licence:  MIT, copied to LICENSE-Yaul.txt
+Imported: 2026-12-12
+
+What is vendored (69 files, all listed in tools/import.py)
+---------------------------------------------------------
+libyaul/gamemath/*.c, fix16/*.c, fix16/c++/fix16_vec3.cxx  -> src/gamemath/
+    (fix16_vec3.cxx is renamed fix16_vec3_cxx.cxx: shared.mk would build
+     fix16_vec3.c and fix16_vec3.cxx into the same fix16_vec3.o)
+libyaul/gamemath/gamemath.h, gamemath/**.h                   -> INC/
+libbcl/{huffman,lz,prs,rle}.c, bcl.h                         -> src/bcl/, INC/
+libtga/tga.c, tga.h                                          -> src/tga/, INC/
+libyaul/libc/crc/crc.c, libc/libc/crc.h                      -> src/crc/, INC/
+libyaul/libc/prng/prng_*.c, libc/libc/prng.h                 -> src/prng/, INC/
+libfiber/fiber.c, context_switch.sx, fiber.h                 -> src/fiber/, INC/
+libmenu/menu.c, scroll_menu.c, menu.h, scroll_menu.h         -> src/menu/, INC/
+libyaul/scu/bus/cpu/cpu/{divu,dual,frt,instructions,intc,map,registers,which}.h -> INC/cpu/
+libyaul/scu/scu/map.h                                        -> INC/scu/
+
+Changes applied by tools/import.py to every vendored file
+---------------------------------------------------------
+1. "#include <sys/cdefs.h>" becomes "#include <yaul_compat/cdefs.h>". Yaul's own
+   sys/cdefs.h and libc headers are never put on the include path.
+2. INC/cpu/{divu,dual,frt,intc,registers}.h get, at their end:
+       #define YAUL_SRL_HDR_<NAME>
+       #include <yaul_compat/srl_guard.h>
+
+Local patches (patches/, applied in order after the two steps above)
+--------------------------------------------------------------------
+0001 gamemath: fix16_mat33_t constructor used row({...}), which C++20 rejects; row{...}.
+0002 gamemath: the C abs() macro returned 0 for non-negative values (upstream bug).
+0003 fiber.h, menu.h, scroll_menu.h: add __BEGIN_DECLS/__END_DECLS so C++ can include them;
+     fiber.h includes <sys/types.h> for ssize_t.
+0004 fiber.c: fiber_fiber_deinit freed &fiber->reg_file.sp instead of fiber->stack
+     (upstream bug, corrupts the heap); fiber_fiber_init now sets reg_file.sr, which was
+     left uninitialised for fibers not in zeroed memory.
+0005 menu.c: include <yaul_srl/dbgio.h> (SRL shim) instead of <yaul.h>.
+0006 menu.h: MENU_*_ENTRY macros list designators in declaration order (C++20 requires it);
+     label_format is const char * so string literals can be passed from C++.
+0007 gamemath (C++): M_PI only defined when SGL has not defined it; no abs(int/long/
+     long long, char, short) overloads and fmod/fmodf renamed gamemath_fmod/gamemath_fmodf,
+     so <math.h>/<cstdlib> and gamemath.h can be included in any order without
+     -fpermissive warnings or errors; fix16_t abs() no longer calls ::abs.
+0008 gamemath: angle_t::operator+= and operator-= called themselves forever (upstream bug;
+     GCC compiles them to an endless loop).
+
+SRL files that are not from Yaul (never touched by import.py)
+-------------------------------------------------------------
+INC/yaul_compat/cdefs.h, INC/yaul_compat/srl_guard.h, INC/yaul_srl/dbgio.h,
+src/fiber/master_stack.sx, src/menu/dbgio_srl.cxx, private/prelude.h, module.mk,
+tests/guard_test.c, README.md, IMPORT.txt.
+
+Updating to a newer Yaul
+------------------------
+Run on the host with Python 3 (standard library only); <libyaul> is the top folder
+of a libyaul checkout (the one that holds VERSION):
+
+  python3 -I tools/import.py <libyaul> --check        compare, change nothing
+  python3 -I tools/import.py <libyaul>                rewrite INC/ and src/ vendored files
+  python3 -I tools/import.py <libyaul> --out <dir> --no-patches
+                                                      plain copy, to rebase patches against
+
+A patch that no longer applies stops the script with its name. Rebase it against the
+--no-patches tree (diff -u, paths a/... b/... relative to the module folder) and run
+again. Then update the version above, rebuild "Samples/Modules - Yaul" and run
+"make yaul_guard_test". If upstream adds includes to a vendored file, the script lists
+the missing headers; add them to FILES in tools/import.py.

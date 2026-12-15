@@ -1,0 +1,17 @@
+--- a/INC/gamemath/fix16/fix16_mat33.h
++++ b/INC/gamemath/fix16/fix16_mat33.h
+@@ -217,12 +217,12 @@
+     fix16_t m10, fix16_t m11, fix16_t m12,
+     // Row 2
+     fix16_t m20, fix16_t m21, fix16_t m22)
+-    : row({// Row 0
++    : row{// Row 0
+            {m00, m01, m02},
+            // Row 1
+            {m10, m11, m12},
+            // Row 2
+-           {m20, m21, m22}}) {}
++           {m20, m21, m22}} {}
+ 
+ inline fix16_mat33_t fix16_mat33_t::operator*(const fix16_mat33_t& other) const {
+     fix16_mat33_t result;

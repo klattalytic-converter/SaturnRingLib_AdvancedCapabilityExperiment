@@ -1,0 +1,17 @@
+--- a/INC/gamemath/angle.h
++++ b/INC/gamemath/angle.h
+@@ -152,12 +152,12 @@
+ }
+ 
+ inline angle_t& angle_t::operator+=(angle_t rhs) {
+-    *this += rhs;
++    value += rhs.value;
+     return *this;
+ }
+ 
+ inline angle_t& angle_t::operator-=(angle_t rhs) {
+-    *this -= rhs;
++    value -= rhs.value;
+     return *this;
+ }
+ 

@@ -1,0 +1,63 @@
+--- a/INC/fiber.h
++++ b/INC/fiber.h
+@@ -5,8 +5,11 @@
+ 
+ #include <assert.h>
+ #include <stdint.h>
++#include <sys/types.h>
+ 
+ #include <cpu/registers.h>
++
++__BEGIN_DECLS
+ 
+ typedef struct fiber fiber_t;
+ 
+@@ -45,4 +48,6 @@
+ 
+ extern void fiber_yield(fiber_t *to);
+ 
++__END_DECLS
++
+ #endif /* !_FIBER_H_ */
+--- a/INC/menu.h
++++ b/INC/menu.h
+@@ -5,6 +5,8 @@
+ 
+ #include <stdint.h>
+ #include <stddef.h>
++
++__BEGIN_DECLS
+ 
+ #define MENU_ACTION_ENTRY(_label, _action) {                                   \
+     .label        = _label,                                                    \
+@@ -84,4 +86,6 @@
+ void menu_cycle_call(menu_t *menu, int32_t direction);
+ void menu_action_call(menu_t *menu);
+ 
++__END_DECLS
++
+ #endif /* _MENU_H_ */
+--- a/INC/scroll_menu.h
++++ b/INC/scroll_menu.h
+@@ -1,10 +1,14 @@
+ #ifndef _SCROLL_MENU_H
+ #define _SCROLL_MENU_H
++
++#include <yaul_compat/cdefs.h>
+ 
+ #include <stdint.h>
+ #include <stddef.h>
+ 
+ #include "menu.h"
++
++__BEGIN_DECLS
+ 
+ typedef struct scroll_menu scroll_menu_t;
+ 
+@@ -50,4 +54,6 @@
+ 
+ void scroll_menu_update(scroll_menu_t *menu);
+ 
++__END_DECLS
++
+ #endif /* _SCROLL_MENU_H */

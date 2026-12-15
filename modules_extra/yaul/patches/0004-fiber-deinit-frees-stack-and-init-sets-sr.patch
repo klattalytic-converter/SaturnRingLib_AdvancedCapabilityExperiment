@@ -1,0 +1,27 @@
+--- a/src/fiber/fiber.c
++++ b/src/fiber/fiber.c
+@@ -57,6 +57,7 @@
+      * manipulate PC */
+     fiber->reg_file.pr = (uintptr_t)entry;
+     fiber->reg_file.vbr = cpu_reg_vbr_get();
++    fiber->reg_file.sr = cpu_reg_sr_get();
+ 
+     return 0;
+ }
+@@ -64,12 +65,11 @@
+ void
+ fiber_fiber_deinit(fiber_t *fiber)
+ {
+-    uint32_t * const sp = &fiber->reg_file.sp;
++    if (fiber->stack != NULL) {
++        _stack_free(fiber->stack);
+ 
+-    if (sp != NULL) {
+-        _stack_free(sp);
+-
+-        *sp = 0x00000000;
++        fiber->stack = NULL;
++        fiber->reg_file.sp = 0x00000000;
+     }
+ }
+ 

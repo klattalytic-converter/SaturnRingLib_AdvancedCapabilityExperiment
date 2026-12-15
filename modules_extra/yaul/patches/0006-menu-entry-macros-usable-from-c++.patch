@@ -1,0 +1,42 @@
+--- a/INC/menu.h
++++ b/INC/menu.h
+@@ -12,24 +12,24 @@
+     .label        = _label,                                                    \
+     .label_format = NULL,                                                      \
+     .action_fn    = _action,                                                   \
+-    .update_fn    = NULL,                                                      \
+-    .cycle_fn     = NULL                                                       \
++    .cycle_fn     = NULL,                                                      \
++    .update_fn    = NULL                                                       \
+ }
+ 
+ #define MENU_CYCLE_ENTRY(_label_format, _cycle, _update) {                     \
+     .label        = "",                                                        \
+     .label_format = _label_format,                                             \
+     .action_fn    = NULL,                                                      \
+-    .update_fn    = _update,                                                   \
+-    .cycle_fn     = _cycle                                                     \
++    .cycle_fn     = _cycle,                                                    \
++    .update_fn    = _update                                                    \
+ }
+ 
+ #define MENU_ACTION_CYCLE_ENTRY(_label_format, _action, _cycle, _update) {     \
+     .label        = "",                                                        \
+     .label_format = _label_format,                                             \
+     .action_fn    = _action,                                                   \
+-    .update_fn    = _update,                                                   \
+-    .cycle_fn     = _cycle                                                     \
++    .cycle_fn     = _cycle,                                                    \
++    .update_fn    = _update                                                    \
+ }
+ 
+ /* A cursor counts a list's entries, which can be more than 127 (a folder's files) */
+@@ -45,7 +45,7 @@
+ 
+ struct menu_entry {
+     char label[48];
+-    char *label_format;
++    const char *label_format;
+     menu_action_t action_fn;
+     menu_cycle_t cycle_fn;
+     menu_update_t update_fn;
