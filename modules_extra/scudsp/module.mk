@@ -23,3 +23,6 @@ SCUDSP_INT_BITS  := $(word 1,$(subst ., ,$(SCUDSP_FORMAT)))
 SCUDSP_FRAC_BITS := $(word 2,$(subst ., ,$(SCUDSP_FORMAT)))
 
 CCFLAGS += -DSCUDSP_FIXED_FRAC_BITS=$(SCUDSP_FRAC_BITS)
+
+# Assembler for SCU-DSP programs (host tool, builds on first use): $(SCUDSP_ASM) [-s] in.asm out
+SCUDSP_ASM := $(SCUDSP_DIR)/tools/scudsp-asm.sh

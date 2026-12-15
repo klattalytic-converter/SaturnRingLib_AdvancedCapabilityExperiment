@@ -57,3 +57,11 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror -Imodules_extra/scudsp/INC -DSCUDSP_FIXED_FRAC_BITS=${{ matrix.frac }} \
             modules_extra/scudsp/tests/test_fixed.cpp -o /tmp/test_fixed
           /tmp/test_fixed
+
+  scudsp-asm-host-test:
+    name: scudsp assembler host test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the assembler and check winder
+        run: modules_extra/scudsp/tests/test_asm.sh
