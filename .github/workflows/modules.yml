@@ -1,0 +1,34 @@
+name: Build extra modules
+# Compiles and links a tiny project against each extra module, so a broken module shows up on the pull request.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  smoke:
+    name: ${{ matrix.module }}
+    runs-on: ubuntu-latest
+    container:
+      image: willll/saturn-docker:gcc_14.2.0_vanilla
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { module: samplemodule, header: samplemodule.hpp }
+          - { module: secs, header: secs.hpp }
+          - { module: softfloat, header: srl_softfloat.hpp }
+          - { module: boost-polygon, header: boost/polygon/polygon.hpp }
+          - { module: yaul, header: gamemath.h }
+          - { module: smpc, header: smpc.hpp }
+          - { module: decompression, header: decompression.hpp }
+    steps:
+      - name: Checkout repository (with submodules)
+        uses: actions/checkout@v3
+        with:
+          submodules: recursive
+      - name: Build
+        run: tools/scripts/module-smoke.sh "${{ matrix.module }}" "${{ matrix.header }}"
