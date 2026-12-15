@@ -1,0 +1,6 @@
+// expect: mvi to PC with target 99
+asm {
+    mvi 99,pc
+    nop
+    end
+}

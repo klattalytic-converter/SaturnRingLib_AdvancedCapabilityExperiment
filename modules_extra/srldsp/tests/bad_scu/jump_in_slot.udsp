@@ -1,0 +1,7 @@
+// expect: in the delay slot of the jump at word 0
+asm {
+    jmp 3
+    jmp 3
+    nop
+    end
+}

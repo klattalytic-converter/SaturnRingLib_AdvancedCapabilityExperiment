@@ -37,6 +37,7 @@ jobs:
           - { module: decompression calypone, header: calypone/snd.hpp }
           - { module: scudsp, header: scudsp/fixed.hpp }
           - { module: srldsp, header: srldsp/srldsp.h }
+          - { module: srldsp, header: srldsp/srldsp_scu.hpp }
           - { module: scudsp, header: scudsp/fixed.hpp, extra: SRL_FIXED_FORMAT = Q24_8 }
     steps:
       - name: Checkout repository (with submodules)

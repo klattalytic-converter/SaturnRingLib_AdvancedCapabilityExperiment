@@ -87,5 +87,66 @@ else
 fi
 "$srldspc" report "$mod/std/transform.sdsp" | grep -q "^lanes: 5 " && ok "report: transform fits 5 lanes" || fail "report transform"
 
+# 6. SCU dialect. winder and winder2 assemble (through srldspc) to the words in winder's header, and disassemble back exactly.
+winder="$repo/modules_extra/winder"
+for p in winder winder2; do
+    "$srldspc" build "$winder/asm/$p.asm" -o "$work/out" -q || { fail "build $p.asm"; continue; }
+    python3 -I - "$work/out/$p.bin" "$winder/INC/winder_dsp.h" "${p}_program" <<'PY' && ok "SCU $p.asm: words equal INC/winder_dsp.h" || fail "SCU $p.asm differs from winder_dsp.h"
+import re, struct, sys
+binf, header, name = sys.argv[1:]
+b = open(binf, 'rb').read()
+got = list(struct.unpack('>%dI' % (len(b) // 4), b))
+m = re.search(name + r'\s*\[[^\]]*\]\s*=\s*\{(.*?)\};', open(header).read().lower(), re.S)
+want = [int(x, 16) for x in re.findall(r'0x([0-9a-f]{8})', m.group(1))]
+sys.exit(0 if got == want else 1)
+PY
+    "$srldspc" disasm "$work/out/$p.bin" -o "$work/$p.dis.asm"
+    "$srldspc" build "$work/$p.dis.asm" -o "$work/rt" -q 2>/dev/null || { mkdir -p "$work/rt"; "$srldspc" build "$work/$p.dis.asm" -o "$work/rt" -q; }
+    cmp -s "$work/out/$p.bin" "$work/rt/$p.dis.bin" && ok "SCU $p: disasm then build gives the same words" || fail "SCU $p disasm round trip"
+done
+
+# The simulator against a C model of winder and winder2 (1000 random cases each), and the SEGA unsigned divide.
+if g++ -O2 -std=c++20 -Wall -Wextra -o "$work/scu_winder_test" "$here/scu_winder_test.cpp" "$mod/tool/scu.cpp" 2> "$work/swt.err"; then
+    if "$work/scu_winder_test" "$work/out/winder.bin" "$work/out/winder2.bin" 1000 > "$work/swt.out"; then ok "SCU simulator vs C model: $(tr '\n' ';' < "$work/swt.out")"; else fail "SCU winder model"; cat "$work/swt.out"; fi
+else
+    fail "scu_winder_test did not compile"; cat "$work/swt.err"
+fi
+udiv="$repo/modules_extra/scudsp/tools/sega/udiv.asm"
+for pair in "649 49" "100 7" "1000 10" "5 9" "7 7" "65535 3" "1 1"; do
+    set -- $pair
+    sed "s/^[[:space:]]*DVE = 649/DVE = $1/; s/^[[:space:]]*DVI = 49/DVI = $2/" "$udiv" > "$work/udiv.asm"
+    q=$("$srldspc" run "$work/udiv.asm" --ram 1:1:1 -q 2>&1 | sed -n 's/^ram1\[1\] = \(-\{0,1\}[0-9]*\) .*/\1/p')
+    [ "$q" = "$(($1 / $2))" ] && ok "SCU udiv $1/$2 = $q" || fail "SCU udiv $1/$2 gave '$q'"
+done
+
+# The .udsp front end: constants and asm blocks; scale.udsp triples 16 words.
+"$srldspc" build "$here/good/scale.udsp" -o "$work/out" -q || fail "build scale.udsp"
+grep -q "SRLDSP_SCALE_WORDS 22" "$work/out/scale.udsp.h" && grep -q "SCALE_COUNT 16LL" "$work/out/scale.udsp.h" && ok "scale.udsp header" || fail "scale.udsp header"
+python3 -I -c "import struct,sys; open(sys.argv[1],'wb').write(struct.pack('>16i', *[(i-8)*1000+7 for i in range(16)]))" "$work/in.bin"
+"$srldspc" run "$here/good/scale.udsp" --load 0x06000000:"$work/in.bin" --dump 0x06000000:64:"$work/scaled.bin" -q > "$work/scale.out" || fail "run scale.udsp"
+python3 -I - "$work/in.bin" "$work/scaled.bin" <<'PY' && ok "run scale.udsp: 16 words times 3" || fail "scale.udsp output"
+import struct, sys
+a = struct.unpack('>16i', open(sys.argv[1], 'rb').read()); b = struct.unpack('>16i', open(sys.argv[2], 'rb').read())
+sys.exit(0 if all(b[i] == 3 * a[i] for i in range(16)) else 1)
+PY
+"$srldspc" build "$here/good/scale.udsp" -o "$work/out" -D COUNT=8 -q && grep -q "SCALE_COUNT 8LL" "$work/out/scale.udsp.h" && ok "-D overrides a const" || fail "-D COUNT"
+
+# Checker: each bad source is refused with its message; a long program and a wrapping DMA are caught too.
+for f in "$here"/bad_scu/*.udsp; do
+    name=$(basename "$f" .udsp)
+    want=$(sed -n '1s|^// expect: ||p' "$f")
+    if "$srldspc" check "$f" > "$work/bad.out" 2> "$work/bad.err"; then
+        fail "bad_scu/$name was accepted"
+    elif grep -qF -- "$want" "$work/bad.err"; then
+        ok "bad_scu/$name"
+    else
+        fail "bad_scu/$name: wanted '$want', got: $(cat "$work/bad.err")"
+    fi
+done
+{ echo "asm {"; i=0; while [ $i -lt 257 ]; do echo "    nop"; i=$((i + 1)); done; echo "    end"; echo "}"; } > "$work/long.udsp"
+"$srldspc" check "$work/long.udsp" > /dev/null 2> "$work/long.err" && fail "259-word program was accepted" || { grep -qF "program RAM holds 256" "$work/long.err" && ok "bad_scu/too_long" || fail "too_long: $(cat "$work/long.err")"; }
+printf 'asm {\n    mov 0,ct0\n    dma2 d0,mc0,100\n    end\n}\n' > "$work/wrap.udsp"
+"$srldspc" check "$work/wrap.udsp" > /dev/null 2> "$work/wrap.err" && grep -qF "CT wraps" "$work/wrap.err" && ok "DMA of 100 words warns" || fail "wrap warning: $(cat "$work/wrap.err")"
+
 if [ "$fails" -ne 0 ]; then echo "$fails test(s) failed"; exit 1; fi
 echo "all srldsp tests passed"

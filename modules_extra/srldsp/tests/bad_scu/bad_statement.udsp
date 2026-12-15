@@ -1,0 +1,2 @@
+// expect: unknown statement
+kernel foo() { }

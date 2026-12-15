@@ -14,6 +14,7 @@
 #include <vector>
 #include "kernel_scsp.hpp"
 #include "run_scsp.hpp"
+#include "scu_cli.hpp"
 #include "scsp.hpp"
 #include "wav.hpp"
 
@@ -28,6 +29,7 @@ struct Cli {
     scsp::RunOptions run;
     bool quiet = false;
     bool haveTail = false;
+    ScuArgs scu;               // options of the SCU dialect (.udsp, .asm)
 };
 
 void usage(FILE *f)
@@ -39,6 +41,9 @@ void usage(FILE *f)
         "  srldspc disasm FILE.exb [-o FILE.sdsp]\n"
         "  srldspc run    FILE.sdsp|FILE.exb [--in in.wav] [--out out.wav] [--impulse] [--tail SECONDS]\n"
         "  srldspc report FILE.sdsp               resources and lane counts of a kernel\n"
+        "SCU dialect: FILE.udsp or FILE.asm (scu-dsp-asm source), and FILE.bin for disasm\n"
+        "  srldspc check|report|build|run FILE.udsp      build writes NAME.bin, NAME.lst, NAME.udsp.h\n"
+        "  run options: --mem BASE[:BYTES] (default 0x06000000:0x100000)  --load ADDR:FILE  --dump ADDR:BYTES:FILE  --ram BANK:START:COUNT  --max N\n"
         "options: -D NAME=VALUE   define a constant     --nofl-bit 8|15   NOFL bit of the MPRO word (default 8)\n"
         "         -q              hide warnings\n",
         f);
@@ -131,6 +136,29 @@ bool parseCli(int argc, char **argv, Cli &c)
             c.haveTail = true;
         } else if (a == "--impulse") {
             c.run.impulse = 1;
+        } else if (a == "--load") {
+            const char *v = need("--load");
+            if (!v) return false;
+            c.scu.loads.push_back(v);
+        } else if (a == "--dump") {
+            const char *v = need("--dump");
+            if (!v) return false;
+            c.scu.dumps.push_back(v);
+        } else if (a == "--ram") {
+            const char *v = need("--ram");
+            if (!v) return false;
+            c.scu.rams.push_back(v);
+        } else if (a == "--mem") {
+            const char *v = need("--mem");
+            if (!v) return false;
+            std::string m = v;
+            size_t col = m.find(':');
+            c.scu.memBase = (uint32_t)std::strtoul(m.substr(0, col).c_str(), nullptr, 0);
+            if (col != std::string::npos) c.scu.memSize = (uint32_t)std::strtoul(m.c_str() + col + 1, nullptr, 0);
+        } else if (a == "--max") {
+            const char *v = need("--max");
+            if (!v) return false;
+            c.scu.maxSteps = std::strtoull(v, nullptr, 0);
         } else if (a == "-q") {
             c.quiet = true;
         } else if (!a.empty() && a[0] == '-') {
@@ -325,6 +353,11 @@ int main(int argc, char **argv)
     if (!parseCli(argc, argv, c)) { usage(stderr); return 2; }
     if (c.cmd == "help" || c.cmd == "-h" || c.cmd == "--help") { usage(stdout); return 0; }
     if (c.file.empty()) { usage(stderr); return 2; }
+    if (isScuFile(c.file) || (c.cmd == "disasm" && endsWith(c.file, ".bin"))) {
+        c.scu.cmd = c.cmd; c.scu.file = c.file; c.scu.output = c.output; c.scu.quiet = c.quiet;
+        for (auto &d : c.defs) c.scu.defs[d.first] = d.second;
+        return scuMain(c.scu);
+    }
     std::string src;
     if ((c.cmd == "check" || c.cmd == "build" || c.cmd == "report" || c.cmd == "run" || c.cmd == "disasm") && kernelFile(c, src))
         return cmdKernel(c, src);

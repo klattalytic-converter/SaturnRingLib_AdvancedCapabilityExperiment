@@ -1,0 +1,5 @@
+// expect: error
+asm {
+    mov 1,ct9
+    end
+}
