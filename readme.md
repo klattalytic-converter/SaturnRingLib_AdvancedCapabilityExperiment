@@ -37,6 +37,16 @@
   </table>
 </div>
 
+## About this fork
+This is an experimental fork of [ReyeMe/SaturnRingLib](https://github.com/ReyeMe/SaturnRingLib). It tracks upstream and adds extra modules and build features that upstream does not carry. Upstream's licence and credits stay as they are.
+
+What differs from upstream:
+
+- `SRL_SCSP_OWNER` is reset in `shared.mk` before modules load. Modules that take over the sound chip (avr, calypone) use it to refuse to build together.
+- Extra modules live in `modules_extra/<name>/` and are enabled with `MODULES_EXTRA = <name>` in a project makefile. They are being added one at a time; see the pull request list for what has landed.
+
+To pull in upstream changes, add `ReyeMe/SaturnRingLib` as a remote and merge its `main`.
+
 ## Getting started
 ### Installing SRL
 #### Download

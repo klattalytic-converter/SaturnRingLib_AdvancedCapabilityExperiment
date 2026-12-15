@@ -25,6 +25,11 @@ OBJECTS = $(PRELOADERSOURCES:.cxx=.o)
 # include extra modules
 MODULE_EXTRA_INC =
 
+# Name of the extra module that owns the SCSP (sound chip), empty if none.
+# A module that takes the SCSP checks this, errors if it is set, then sets it to its own name.
+# The := here also stops a value from the shell environment from leaking in.
+SRL_SCSP_OWNER :=
+
 .DEFAULT_GOAL := all
 
 ifneq ($(strip $(MODULES_EXTRA)),)
