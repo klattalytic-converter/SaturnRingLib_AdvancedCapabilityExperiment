@@ -17,7 +17,7 @@ namespace
 {
     constexpr uint32_t SramBase = 0x25A00000;
     constexpr uint32_t RegBase  = 0x25B00000;
-    XX
+    constexpr uint32_t Window   = 0x5E000;                 // byte offset of the probe window, the same as the avr default
     constexpr uint32_t WinWord  = Window / 2;
     constexpr uint16_t Rbc      = static_cast<uint16_t>(WinWord >> 12);
 
