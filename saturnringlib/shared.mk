@@ -122,6 +122,11 @@ ifeq ($(strip ${SRL_USE_SGL_SOUND_DRIVER}), 1)
 	ifeq ($(strip ${SRL_ENABLE_FREQ_ANALYSIS}),1)
 		CCFLAGS += -DSRL_ENABLE_FREQ_ANALYSIS=1
 	endif
+
+	# Load CUSTOM.MAP (cd/data) instead of BOOTSND.MAP, for SEQ/TON music (see tools/scripts/SEQ_TON_MAP_Tools)
+	ifeq ($(strip ${SRL_ENABLE_AUDIO_SEQ_SUPPORT}),1)
+		CCFLAGS += -DSRL_ENABLE_AUDIO_SEQ_SUPPORT=1
+	endif
 endif
 
 ifneq ($(strip ${SRL_MODE}),PAL)

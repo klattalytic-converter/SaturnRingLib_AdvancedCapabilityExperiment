@@ -53,6 +53,31 @@ AVR_WINDOW_BASE ?= 0x5E000
 
 CCFLAGS += -DAVR_ENGINE=2 -DSRL_SCSP_DSP_OWNER_AVR=1 -DAVR_WINDOW_BASE=$(strip $(AVR_WINDOW_BASE))u
 
+# SEQ/TON music (SRL_ENABLE_AUDIO_SEQ_SUPPORT = 1, tools/scripts/SEQ_TON_MAP_Tools) keeps its TON bank in sound RAM while it
+# plays, in the same 512 KB as the window. SRL_SEQ_WITH_AVR chooses what happens when both are built in:
+#   clamp (default)  the map in cd/data/CUSTOM.MAP must end at or below AVR_WINDOW_BASE, checked here at make time. Make the
+#                    map with: saturn_map_generator.py <folder> CUSTOM.MAP --avr-window-base $(AVR_WINDOW_BASE)
+#   off              SEQ/TON is turned off (the SGL driver loads BOOTSND.MAP), so the TON banks cost no sound RAM
+SRL_SEQ_WITH_AVR ?= clamp
+
+ifeq ($(strip $(SRL_ENABLE_AUDIO_SEQ_SUPPORT)),1)
+ifeq ($(strip $(SRL_SEQ_WITH_AVR)),off)
+    SRL_ENABLE_AUDIO_SEQ_SUPPORT := 0
+else ifeq ($(strip $(SRL_SEQ_WITH_AVR)),clamp)
+ifeq ($(filter clean clean-preserve-audio,$(MAKECMDGOALS)),)
+    AVR_SEQ_MAP_CHECK := $(shell sh "$(SDK_ROOT)/../tools/scripts/SEQ_TON_MAP_Tools/check_map.sh" cd/data/CUSTOM.MAP $(strip $(AVR_WINDOW_BASE)))
+ifneq ($(findstring over,$(AVR_SEQ_MAP_CHECK)),)
+    $(error avr: cd/data/CUSTOM.MAP reaches sound RAM address $(word 2,$(AVR_SEQ_MAP_CHECK)) but the avr window starts at $(word 3,$(AVR_SEQ_MAP_CHECK)). Shrink the TON banks and make the map again with --avr-window-base $(strip $(AVR_WINDOW_BASE)), or set SRL_SEQ_WITH_AVR = off)
+endif
+ifneq ($(findstring missing,$(AVR_SEQ_MAP_CHECK)),)
+    $(warning avr: cd/data/CUSTOM.MAP not found, so the clash between the TON banks and the avr window was not checked)
+endif
+endif
+else
+    $(error avr: SRL_SEQ_WITH_AVR must be clamp or off)
+endif
+endif
+
 MODULE_SOURCES += $(AVR_DIR)/src/avr_dsp_program.c \
                   $(AVR_DIR)/src/avr_geo2.c \
                   $(AVR_DIR)/src/avr_kernel.c \
