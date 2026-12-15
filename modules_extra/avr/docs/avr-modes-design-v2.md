@@ -108,3 +108,7 @@ An effect is a relocatable section: MPRO steps plus the COEF, MADRS, MEMS, TEMP 
 2. Geometry v2, the counter and Accelerator mode. This drops the 68K helper and adds calypone's window API. Then the test ROM goes to Sir.
 3. Effect sections and the EXB importer. Then Effects mode, HybridHigh with a TEMP filter, runtime switching and the CD flag.
 4. HybridLow with ring reverb, and notes on using avr beside the SGL driver.
+
+## Addendum (2026-12-15): effect language
+
+Sir asked for a high-level language for custom SCSP-DSP programs, in two dialects, and SCU-DSP in the same family. Nothing like it exists in avr or calypone (only MPRO field macros and a validator). The design is in `dsp-language-design.md`. It builds on the effect sections here, so it comes after build step 3.
