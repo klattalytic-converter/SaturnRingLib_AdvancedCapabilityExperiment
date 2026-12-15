@@ -28,7 +28,7 @@ jobs:
           - { module: avr, header: libavr.hpp }
           - { module: calypone, header: calypone/pcmsys.h }
           - { module: libcopro, header: libcopro.hpp, extra: LIBCOPRO_PATCH_DISC = 0 }
-          - { module: truemotion, header: truemotion.hpp, extra: SRL_USE_SGL_SOUND_DRIVER = 1 }
+          - { module: truemotion, header: truemotion.hpp, extra: "SRL_USE_SGL_SOUND_DRIVER = 1\nSRL_CUSTOM_CCFLAGS =" }
           - { module: winder, header: winder.hpp }
           - { module: tmsf, header: tmsf.hpp }
           - { module: smpc backup, header: backup.hpp }

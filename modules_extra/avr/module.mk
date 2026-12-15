@@ -30,3 +30,7 @@ MODULE_SOURCES += $(AVR_DIR)/src/avr_dsp_program.c \
 
 # avr_68k_data.S finds bin/avr_68k.bin through this path.
 MODULE_EXTRA_INC += -I$(AVR_DIR)
+
+# avr_68k_data.S is assembled at link time by the compiler driver, which does not pass -I to the
+# assembler, so .incbin "bin/avr_68k.bin" is not found without this.
+SRL_CUSTOM_LDFLAGS += -Wa,-I$(AVR_DIR)
