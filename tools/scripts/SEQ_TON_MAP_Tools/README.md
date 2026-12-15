@@ -5,7 +5,7 @@ Two Python 3 scripts for playing Sega Saturn SEQ music (Sega's MIDI-like sequenc
 | Script | What it does |
 | --- | --- |
 | `saturn_mid2seq.py in.mid OUT.SEQ` | Converts a format-0 MIDI file into a SEQ file. Every instrument is forced onto TON bank 1. |
-| `saturn_map_generator.py folder OUT.MAP` | Reads the `*.SEQ` and `*.TON` files in `folder`, finds the biggest of each and writes a sound RAM map (`CUSTOM.MAP`) with room for one SEQ and one TON bank (bank 1). |
+| `saturn_map_generator.py folder OUT.MAP [--avr-window-base ADDR] [--reserve BYTES]` | Reads the `*.SEQ` and `*.TON` files in `folder`, finds the biggest of each and writes a sound RAM map (`CUSTOM.MAP`) with room for one SEQ and one TON bank (bank 1). |
 
 ## Use
 
@@ -31,12 +31,24 @@ Each entry is 8 bytes: command, 24-bit start address, flags (0x80 here), 24-bit 
 
 The first four rows are copied from a working map; Frogbull notes the bank 0 block may be unneeded but the driver misbehaved without it. The generator writes a 2-byte terminator. The `CUSTOM.MAP` in Frogbull's sample has 8 bytes of 0xFF at the end instead; both are read the same way by the sample.
 
-## Memory it uses with the other sound modules
+## Using it with avr
 
-- **avr** (`modules_extra/avr`): its DSP window defaults to 128 KB at sound RAM offset 0x5E000. The TON bank 1 area of a large bank ends past that (the TON from Frogbull's sample set ends at 0x73680), so the two overlap. Keep the TON banks small, or move the window with `AVR_WINDOW_BASE` above the end the generator prints.
-- **calypone** (`modules_extra/calypone`): replaces the SGL sound driver, so `SRL_ENABLE_AUDIO_SEQ_SUPPORT` and `SRL_USE_SGL_SOUND_DRIVER` do not apply with it. SEQ playback is a feature of the SGL driver.
+SEQ playback keeps the TON bank in sound RAM the whole time a song plays, and avr engine 2 needs a 128 KB window in the same 512 KB (`AVR_WINDOW_BASE`, default 0x5E000, highest allowed 0x60000). Frogbull's biggest TON bank (247 KB) ends at 0x73680, inside the window, so the two cannot share sound RAM. Keeping the bank somewhere else and copying it in does not help: the 68K reads it from sound RAM during playback, so it takes that space either way, and the music cannot pause while avr runs. `SRL_SEQ_WITH_AVR` in the project makefile picks one of two modes:
+
+| Mode | What happens |
+| --- | --- |
+| `clamp` (default) | The TON bank must end at or below `AVR_WINDOW_BASE`. Make the map with `saturn_map_generator.py folder CUSTOM.MAP --avr-window-base 0x5E000` (use the same value as the makefile); it refuses a TON file that is too big and lists each one with the bytes it is over. At make time `modules_extra/avr/module.mk` reads `cd/data/CUSTOM.MAP` with `check_map.sh` and stops the build if any entry ends above the window. The sample refuses, before any DMA, a SEQ or TON file bigger than its bank in the map. |
+| `off` | SEQ/TON is switched off while avr is built in: the SGL driver loads `BOOTSND.MAP` and the TON banks use no sound RAM. |
+
+Room for a TON bank with the default 41 KB SEQ reserve (TON starts at 0x37040): 159,680 bytes with the window at 0x5E000, 167,872 bytes at 0x60000. `--reserve BYTES` takes more off that for whatever else lives under the window, for example calypone samples. To shrink a TON: fewer or shorter samples, lower sample rates, 8-bit samples. Mode switches in avr never change the budget, because that would mean unloading music mid-level.
+
+Not done: a build that drops the compatibility SEQ0/TON0 entries (about 36 KB, which would raise the budget by that much). Frogbull saw problems without them, so it is left for someone who can test on a Saturn. Keeping songs in a RAM cartridge as a cache, to switch songs faster than reading the CD, is also open.
+
+## Other sound modules
+
+- **calypone** (`modules_extra/calypone`) replaces the SGL sound driver, so `SRL_ENABLE_AUDIO_SEQ_SUPPORT` and `SRL_USE_SGL_SOUND_DRIVER` do not apply with it. SEQ playback is a feature of the SGL driver.
 - **PCM** through `SRL::Sound::Pcm` can play while a SEQ plays (the sample does this with a gun shot).
 
 ## Tested
 
-`run_tests.sh` in this folder checks the map generator against the map in Frogbull's sample (same entries for the same file sizes) and converts a generated MIDI file. Nothing here has run on a Saturn or an emulator in this fork; Frogbull's sample ran in Mednafen according to its comments.
+`run_tests.sh` in this folder checks the map generator against the map in Frogbull's sample (same entries), the converter against `FF7.SEQ` (`FF7_Battle.mid` gives it byte for byte), the avr limits, `check_map.sh`, and the make-time check in the avr module. Nothing here has run on a Saturn or an emulator in this fork; Frogbull's sample ran in Mednafen according to its comments.

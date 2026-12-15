@@ -5,7 +5,12 @@ saturn_map_generator by Frogbull version 0.2
 (thanks to Andreas Scholl for helping me understand the MAP structure)
 
 Usage:
-    python saturn_map_generator.py <input_folder> <OUTPUT.MAP>
+    python saturn_map_generator.py <input_folder> <OUTPUT.MAP> [--avr-window-base ADDR] [--reserve BYTES]
+
+  --avr-window-base ADDR  the AVR_WINDOW_BASE of a project that also uses the avr module (the 128 KB DSP window in
+                          sound RAM). The TON bank must end at or below it; larger TON files are reported and no map
+                          is written. Without it the limit is the end of sound RAM (0x80000).
+  --reserve BYTES         bytes just below that limit that something else uses (for example calypone samples)
 
 Description:
   - Scan <input_folder> for *.SEQ and *.TON files
@@ -48,6 +53,7 @@ TON1_CMD   = 0x01
 
 FLAGS = 0x80
 ALIGN = 0x20
+SOUND_RAM_END = 0x80000   # sound RAM is 512 KB
 
 def align_up(v: int, a: int) -> int:
     return (v + (a - 1)) & ~(a - 1)
@@ -88,12 +94,31 @@ def find_largest_file(folder: Path, ext: str) -> tuple[Path, int]:
     return best, best.stat().st_size
 
 def main() -> None:
-    if len(sys.argv) != 3:
-        print("Usage: python saturn_map_generator.py <input_folder> <OUTPUT.MAP>")
+    args = sys.argv[1:]
+    limit = SOUND_RAM_END
+    reserve = 0
+    positional = []
+    i = 0
+    try:
+        while i < len(args):
+            if args[i] == "--avr-window-base":
+                limit = int(args[i + 1], 0)
+                i += 2
+            elif args[i] == "--reserve":
+                reserve = int(args[i + 1], 0)
+                i += 2
+            else:
+                positional.append(args[i])
+                i += 1
+    except (IndexError, ValueError):
+        positional = []
+    if len(positional) != 2:
+        print("Usage: python saturn_map_generator.py <input_folder> <OUTPUT.MAP> [--avr-window-base ADDR] [--reserve BYTES]")
         raise SystemExit(1)
+    limit -= reserve
 
-    folder = Path(sys.argv[1])
-    out_map = Path(sys.argv[2])
+    folder = Path(positional[0])
+    out_map = Path(positional[1])
 
     if not folder.is_dir():
         print(f"Error: input_folder is not a folder: {folder}")
@@ -110,6 +135,16 @@ def main() -> None:
 
     if ton1_start > 0xFFFFFF:
         print("Error: Computed TON1 start exceeds 24-bit range")
+        raise SystemExit(1)
+
+    # TON bank 1 must end at or below the limit (end of sound RAM, or the avr window, minus any reserve)
+    budget = limit - ton1_start
+    ton_files = sorted(folder.glob("*.TON"))
+    too_big = [(f, f.stat().st_size) for f in ton_files if align_up(f.stat().st_size, ALIGN) > budget]
+    if budget <= 0 or too_big:
+        print(f"Error: TON bank 1 would end past 0x{limit:06X} (it starts at 0x{ton1_start:06X}, so a TON file can be at most {max(budget, 0)} bytes)")
+        for f, size in too_big:
+            print(f"  {f.name}: {size} bytes, {size - max(budget, 0)} over")
         raise SystemExit(1)
 
     entries = [
@@ -133,6 +168,7 @@ def main() -> None:
     print(f"Largest TON: {largest_ton_path.name} ({largest_ton_size} bytes) -> reserved 0x{ton1_size_aligned:06X}")
     print(f"SEQ1 start: 0x{SEQ1_START:06X}")
     print(f"TON1 start: 0x{ton1_start:06X}")
+    print(f"TON1 end:   0x{ton1_start + ton1_size_aligned:06X} (limit 0x{limit:06X}, {limit - ton1_start - ton1_size_aligned} bytes spare)")
     print(f"Wrote binary MAP: {out_map} ({len(blob)} bytes)")
 
 if __name__ == "__main__":

@@ -10,6 +10,23 @@
 #define MAP_CMD_SEQ 0x11 // for SEQ bank N°1
 #define MAP_CMD_TON 0x01 // for TON bank N°1
 
+// Size of the first entry with that command (big-endian: low 8 bits of pMap[2] are bits 23-16, pMap[3] is bits 15-0)
+uint32_t GetSizeFromMAP(const uint16_t* pMap, size_t wordCount, uint8_t targetCommand)
+{
+    const uint16_t* end = pMap + wordCount;
+    while (pMap + 4 <= end && pMap[0] != 0xFFFF)
+    {
+        if ((uint8_t)(pMap[0] >> 8) == targetCommand)
+        {
+            return ((uint32_t)(pMap[2] & 0x00FF) << 16) | (uint32_t)pMap[3];
+        }
+
+        pMap += 4;
+    }
+
+    return 0;
+}
+
 uint32_t GetOffsetFromMAP(const uint16_t* pMap, size_t wordCount, uint8_t targetCommand)
 {
     const uint16_t* end = pMap + wordCount;
@@ -70,6 +87,18 @@ void LoadSEQandTON(const char* seqName, const char* tonName)
 
     if (seqOffset == 0xFFFFFFFF || tonOffset == 0xFFFFFFFF) // Problem with the offset detections
     {
+        delete[] mapData;
+        seqFILE.Close();
+        tonFILE.Close();
+        mapFILE.Close();
+        return;
+    }
+
+    // The banks in sound RAM have the size the map reserved. A bigger file would run over whatever follows (with avr
+    // that is its DSP window), so refuse it before any DMA.
+    if (seqFILE.Size.Bytes > GetSizeFromMAP(mapData, mapWordsCount, MAP_CMD_SEQ) || tonFILE.Size.Bytes > GetSizeFromMAP(mapData, mapWordsCount, MAP_CMD_TON))
+    {
+        SRL::Debug::Print(1, 28, "%s or %s is bigger than the map allows", seqName, tonName);
         delete[] mapData;
         seqFILE.Close();
         tonFILE.Close();
