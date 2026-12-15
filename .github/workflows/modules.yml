@@ -32,6 +32,7 @@ jobs:
           - { module: winder, header: winder.hpp }
           - { module: tmsf, header: tmsf.hpp }
           - { module: smpc backup, header: backup.hpp }
+          - { module: decompression calypone, header: calypone/snd.hpp }
           - { module: scudsp, header: scudsp/fixed.hpp }
           - { module: scudsp, header: scudsp/fixed.hpp, extra: SRL_FIXED_FORMAT = Q24_8 }
     steps:

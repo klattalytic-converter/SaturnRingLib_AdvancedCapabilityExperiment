@@ -186,6 +186,7 @@ void			cd_init(void);
 short	load_16bit_pcm(const char * filename, int sampleRate);
 short	load_8bit_pcm(const char * filename, int sampleRate);
 short	load_adx(const char * filename);
+short	load_pcm_memory(const void * data, int size, int sampleRate, bool is8Bit); //data: 4-byte aligned, readable up to size rounded up to 4
 short	load_drv(int master_adx_frequency);
 bool	sdrv_running(void);
 
