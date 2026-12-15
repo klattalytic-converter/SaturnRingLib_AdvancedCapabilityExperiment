@@ -1,0 +1,28 @@
+SRL port of SECS, see README.md in this module folder. Apply with: patch -p1 inside a copy of the upstream folder that holds secs.hpp and impl/. It also creates secs_srl.hpp. The patched result is what INC/ contains.
+
+diff -ruN a/impl/Archetype.hpp b/impl/Archetype.hpp
+--- a/impl/Archetype.hpp	2025-07-20 11:18:49.000000000 +0000
++++ b/impl/Archetype.hpp	2026-12-12 16:32:20.822523140 +0000
+@@ -61,6 +61,9 @@
+  * @see World For high-level archetype operations
+  */
+ 
++// SRL port, not upstream: see ../secs_srl.hpp
++#include "../secs_srl.hpp"
++
+ #include <stdint.h>
+ #include <stddef.h>
+ #include <vector>
+diff -ruN a/secs_srl.hpp b/secs_srl.hpp
+--- a/secs_srl.hpp	1970-01-01 00:00:00.000000000 +0000
++++ b/secs_srl.hpp	2026-12-12 16:32:20.822823212 +0000
+@@ -0,0 +1,9 @@
++#pragma once
++
++// SRL glue for SECS. This file is not part of upstream SECS.
++//
++// srl_memory.hpp pulls in srl_base.hpp, which defines the std::__throw_* stubs that
++// <vector> and <deque> need when exceptions are off, so it comes before them.
++#include <srl_memory.hpp>
++
++extern "C" void* realloc(void* ptr, size_t size);

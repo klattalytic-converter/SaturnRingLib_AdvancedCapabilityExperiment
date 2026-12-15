@@ -10,6 +10,18 @@
 /[Mm]odules_extra/**
 !/[Mm]odules_extra/Put_extra_modules_here.txt
 !/[Mm]odules_extra/samplemodule/**
+!/[Mm]odules_extra/secs/
+!/[Mm]odules_extra/secs/**
+!/[Mm]odules_extra/softfloat/
+!/[Mm]odules_extra/softfloat/**
+!/[Mm]odules_extra/boost-polygon/
+!/[Mm]odules_extra/boost-polygon/**
+!/[Mm]odules_extra/yaul/
+!/[Mm]odules_extra/yaul/**
+!/[Mm]odules_extra/smpc/
+!/[Mm]odules_extra/smpc/**
+!/[Mm]odules_extra/decompression/
+!/[Mm]odules_extra/decompression/**
 
 /[Mm]odules/[Ss][Gg][Ll]/[Dd]ocumentation/*
 !/[Mm]odules/[Ss][Gg][Ll]/[Dd]ocumentation/resources

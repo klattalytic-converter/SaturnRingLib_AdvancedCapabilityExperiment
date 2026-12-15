@@ -1,0 +1,4 @@
+/* Placeholder only: fiber_init() copies its address into the parent context SP, and the first
+   __context_switch from main overwrites it with the real r15, so it is never used as a stack. */
+        .global ___master_stack
+        .set    ___master_stack, 0x060FFC00

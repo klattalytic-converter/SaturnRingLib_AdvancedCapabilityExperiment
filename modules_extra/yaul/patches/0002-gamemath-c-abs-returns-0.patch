@@ -1,0 +1,11 @@
+--- a/INC/gamemath/defs.h
++++ b/INC/gamemath/defs.h
+@@ -184,7 +184,7 @@
+ #ifndef abs
+ #if !defined(__cplusplus)
+ #define __DEFINE_ABS(name, T)                                                  \
+-    static inline T name(T a) { return (a < 0) ? -a : 0; }
++    static inline T name(T a) { return (a < 0) ? -a : a; }
+ 
+ __DEFINE_ABS(abs_char, char)
+ __DEFINE_ABS(abs_schar, signed char)

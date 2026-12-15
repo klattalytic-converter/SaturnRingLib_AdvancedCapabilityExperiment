@@ -1,0 +1,28 @@
+Boost 1.93.0 (release tag boost-1.93.0)
+
+Boost libraries with files in INC/boost. Every file is byte-identical to upstream (compared with cmp).
+
+Polygon: 53 of its 63 headers, INC/boost/polygon/
+  Source: polygon-boost-1.93.0.zip, supplied with this project (the Boost 1.93.0 Polygon module, include/boost/polygon).
+  Left out because <boost/polygon/polygon.hpp> does not include them and nothing here was compiled with them:
+    voronoi.hpp, voronoi_builder.hpp, voronoi_diagram.hpp, voronoi_geometry_type.hpp,
+    detail/voronoi_ctypes.hpp, detail/voronoi_predicates.hpp, detail/voronoi_robust_fpt.hpp,
+    detail/voronoi_structures.hpp, gtl.hpp, gmp_override.hpp (needs GMP)
+
+Config: 9 of its 97 headers, INC/boost/config.hpp and INC/boost/config/
+  Source: https://github.com/boostorg/config, tag boost-1.93.0, commit 369d933b53.
+  polygon/isotropy.hpp includes <boost/config.hpp>; these are the files that include pulls in with GCC 14.2 and
+  libstdc++ for the SH-2 target.
+
+No other Boost library is needed.
+
+Not from Boost: INC/srl_boost_config.hpp (the BOOST_USER_CONFIG header, selected in module.mk) and
+INC/srl_boost_stdio.h (force-included by module.mk, reads newlib's stdio.h).
+
+How the file list was made: the SRL compile line (GCC 14.2.0 sh2eb-elf, -std=c++23 -fno-exceptions -fno-rtti) of
+Samples/Modules - Boost Polygon/src/main.cxx, and of a second test that uses polygon_set_data, polygon_90_set_data,
+polygon_data, rectangle_data, the boolean operators, resize/bloat/scale, point-in-polygon and the distance
+functions, was run with -H against a merged tree of all Boost 1.93.0 modules collected for this project. Both runs
+opened the same 62 Boost headers plus srl_boost_config.hpp.
+
+Licence: Boost Software License 1.0, LICENSE_1_0.txt.

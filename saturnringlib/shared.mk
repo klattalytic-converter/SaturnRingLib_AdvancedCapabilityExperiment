@@ -25,6 +25,11 @@ OBJECTS = $(PRELOADERSOURCES:.cxx=.o)
 # include extra modules
 MODULE_EXTRA_INC =
 
+# Name of the extra module that owns the SCSP (sound chip), empty if none.
+# A module that takes the SCSP checks this, errors if it is set, then sets it to its own name.
+# The := here also stops a value from the shell environment from leaking in.
+SRL_SCSP_OWNER :=
+
 .DEFAULT_GOAL := all
 
 ifneq ($(strip $(MODULES_EXTRA)),)
@@ -193,6 +198,8 @@ DUMMYIDIR = $(MODDIR)/dummy
 SATURNMATHPPDIR = $(MODDIR)/SaturnMathPP
 
 SYSSOURCES += $(SGLLDIR)/../SRC/workarea.c
+# malloc, free, realloc and friends on the SRL heap, so newlib's heap is never linked
+SYSSOURCES += $(SGLLDIR)/../SRC/srl_malloc.cxx
 
 # Include TLSF sources if required
 ifdef SRL_MALLOC_METHOD
@@ -203,6 +210,7 @@ ifdef SRL_MALLOC_METHOD
 endif
 
 SYSOBJECTS = $(SYSSOURCES:.c=.o)
+SYSOBJECTS := $(SYSOBJECTS:.cxx=.o)
 
 # General compilation flags
 CCFLAGS += $(SYSFLAGS) -W -m2 -c -O2 -Wno-strict-aliasing \
