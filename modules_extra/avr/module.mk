@@ -49,9 +49,9 @@ endif
 SRL_SCSP_DSP_OWNER := avr
 
 # Byte offset of the 128 KB window in sound RAM, a multiple of 0x2000. It must not overlap the sound driver's data.
-AVR_WINDOW_BASE ?= 0x20000
+AVR_WINDOW_BASE ?= 0x5E000
 
-CCFLAGS += -DAVR_ENGINE=2 -DAVR_WINDOW_BASE=$(strip $(AVR_WINDOW_BASE))u
+CCFLAGS += -DAVR_ENGINE=2 -DSRL_SCSP_DSP_OWNER_AVR=1 -DAVR_WINDOW_BASE=$(strip $(AVR_WINDOW_BASE))u
 
 MODULE_SOURCES += $(AVR_DIR)/src/avr_dsp_program.c \
                   $(AVR_DIR)/src/avr_geo2.c \

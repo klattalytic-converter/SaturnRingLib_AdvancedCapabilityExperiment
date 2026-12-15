@@ -198,12 +198,15 @@ block, so it does not depend on `AVR_RING_RBL`.
 
 ```make
 MODULES_EXTRA = avr
-# AVR_WINDOW_BASE = 0x20000   # byte offset of the 128 KB window in sound RAM, a multiple of 0x2000
+# AVR_WINDOW_BASE = 0x5E000   # byte offset of the 128 KB window in sound RAM, a multiple of 0x2000
 ```
 
 - Takes over only the SCSP DSP (MPRO, COEF, MADRS, RBC) and the window. It does not touch the 68K, the timers, the
   interrupt registers or the rest of sound RAM. `module.mk` sets `SRL_SCSP_DSP_OWNER := avr` so a second DSP user fails at
-  make time. Choose `AVR_WINDOW_BASE` so it does not overlap the sound driver's data.
+  make time. The default window (0x5E000 to 0x7E000) sits at the top of calypone's sample area. Choose `AVR_WINDOW_BASE` so it does not
+  overlap the sound driver's data.
+- Beside calypone: call `pcm_reserve_top(avrWindowBase())` before loading samples; calypone's `load_dsp_effect()` then returns
+  `SDRV_ERR_DSP_OWNER`, because avr owns the DSP program (effect sections will merge both later).
 - `avrInit()` sets MEM4MB, clears MPRO, loads the geometry program and parks it. It returns 0 (no hardware wait).
 - A batch is started with one write of the start value into the counter word at window word 0x11 and ends when that word's
   index (`word >> 4`) reaches 2047. The program keeps running while parked and rewrites one pad word per region.

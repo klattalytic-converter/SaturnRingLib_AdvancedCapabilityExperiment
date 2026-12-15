@@ -95,7 +95,7 @@ static short adx_coef_tbl[8][2] =
 
 static bool fits_in_sound_ram(unsigned int bytes)
 {
-	return ((unsigned int)scsp_load + bytes) <= (unsigned int)(PCMEND - SNDRAM);
+	return ((unsigned int)scsp_load + bytes) <= pcm_sample_limit();
 }
 
 static int32_t cd_file_size(const char * filename, int32_t * fid)
@@ -206,8 +206,28 @@ void	dsp_set_effect_level(short output, unsigned char level, unsigned char pan)
 	m68k_com->effect_levels[output] = ((level & 7) << 5) | (pan & 0x1F);
 }
 
+static unsigned int sample_limit = (unsigned int)(PCMEND - SNDRAM);
+
+unsigned int	pcm_sample_limit(void)
+{
+	return sample_limit;
+}
+
+short	pcm_reserve_top(unsigned int sound_ram_offset)
+{
+	// Only moves the end down, and never below what is already loaded.
+	if(sound_ram_offset > (unsigned int)(PCMEND - SNDRAM) || sound_ram_offset < (unsigned int)scsp_load) return SDRV_ERR_MEMORY;
+	sample_limit = sound_ram_offset;
+	return SDRV_OK;
+}
+
 short	load_dsp_effect(const char * filename)
 {
+#ifdef SRL_SCSP_DSP_OWNER_AVR
+	// avr owns the DSP program; calypone's effect loader would overwrite it.
+	(void)filename;
+	return SDRV_ERR_DSP_OWNER;
+#endif
 	if(!drv_running) return SDRV_ERR_PARAM;
 
 	int32_t local_name;

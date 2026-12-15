@@ -114,3 +114,10 @@ python3 modules_extra/calypone/tools/PcmCompress.py <that folder> <project>/cd/d
 ```
 
 The `.snd` file name must be capitals in 8.3 form (`CAT.SND`), or GFS will not find it.
+
+## Beside avr
+
+avr (engine 2) needs no 68K and works beside calypone. It keeps a 128 KB window of sound RAM at `avrWindowBase()` (default
+0x5E000). Call `pcm_reserve_top(avrWindowBase())` before loading samples so none land in it, and use one DSP program owner:
+with avr in the build, `load_dsp_effect()` returns `SDRV_ERR_DSP_OWNER`. PCM, ADX, FM and the effect sends
+(`pcm_set_dsp_send`, `dsp_set_effect_level`) keep working. Not yet run on hardware.

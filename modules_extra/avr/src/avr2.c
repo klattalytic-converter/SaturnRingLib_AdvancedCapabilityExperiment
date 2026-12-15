@@ -6,9 +6,14 @@
 #include "libavr/avr.h"
 
 #ifndef AVR_WINDOW_BASE
-#define AVR_WINDOW_BASE 0x20000u    // byte offset in sound RAM, a multiple of 0x2000 (RBP counts 4K-word units)
+#define AVR_WINDOW_BASE 0x5E000u    // byte offset in sound RAM, a multiple of 0x2000 (RBP counts 4K-word units); top of the 0x7F000 sample area
 #endif
 _Static_assert((AVR_WINDOW_BASE & 0x1FFF) == 0 && AVR_WINDOW_BASE + 0x20000u <= SCSP_RAM_SIZE, "AVR_WINDOW_BASE");
+
+uint32_t avrWindowBase(void)
+{
+    return AVR_WINDOW_BASE;
+}
 
 #define WIN_WORD_BASE   (AVR_WINDOW_BASE / 2)
 #define WIN16(word)     (((volatile uint16_t *)SCSP_RAM_BASE)[WIN_WORD_BASE + (word)])

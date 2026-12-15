@@ -60,6 +60,10 @@ void avrRepairVectors(void);
 #if AVR_ENGINE == 2
 // Diagnostic: how often avrBegin had to repeat the start write since avrInit (a write lost against the DSP's own).
 int avrStartRetries(void);
+
+// Byte offset in sound RAM of avr's 128 KB window (AVR_WINDOW_BASE). With calypone: pcm_reserve_top(avrWindowBase()) before
+// loading samples keeps its samples out of the window.
+uint32_t avrWindowBase(void);
 #endif
 int avrCreateBuffer(AvrBuffer *buf, const AvrBufferDesc *desc);
 void avrDestroyBuffer(AvrBuffer *buf);
