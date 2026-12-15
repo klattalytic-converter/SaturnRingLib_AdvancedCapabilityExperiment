@@ -5,9 +5,9 @@ A small language and tool for programs that run on the Saturn's two DSPs. One la
 | | SCSP dialect (`.sdsp`) | SCU dialect (`.udsp`) |
 | --- | --- | --- |
 | Main job | AVR-style stream maths on the SCSP DSP, effects later | fast 3D and maths on the SCU DSP |
-| Status | **`steps` blocks (S1) and stream `kernel`s (S2) work** | not started (plan: U1 to U3) |
+| Status | **`steps` blocks (S1) and stream `kernel`s (S2) work** | assembler, simulator and Saturn loader work (U1); SCU kernels (U2) and modulo scheduling (U3) planned |
 
-The full plan is in [docs/dsp-language-plan.md](docs/dsp-language-plan.md). S1 is the tool, the SCSP `steps` layer, `disasm`, `run`, and tests that round-trip every SEGA effect image and avr's geometry program. S2 is the `kernel` layer below: you write what each output is, srldspc schedules the steps, and avr runs several copies side by side. The driver call that starts a kernel from game code (`avrBeginKernel`) and a Saturn sample come next (S2b); audio `effect` blocks come last.
+The full plan is in [docs/dsp-language-plan.md](docs/dsp-language-plan.md). Programmer's manuals for both dialects are in [docs/manual](docs/manual/README.md). S1 is the tool, the SCSP `steps` layer, `disasm`, `run`, and tests that round-trip every SEGA effect image and avr's geometry program. S2 is the `kernel` layer below: you write what each output is, srldspc schedules the steps, and avr runs several copies side by side. The driver call that starts a kernel from game code (`avrBeginKernel`) and a Saturn sample come next (S2b); audio `effect` blocks come last.
 
 ## Use
 
@@ -25,7 +25,7 @@ srldspc.sh run    room.sdsp --impulse       # one full-scale sample in, writes r
 
 `srldspc.sh` (in `tool/`) builds the compiler on first use into `$SRLDSPC_CACHE` (default `/tmp/srldspc`). It needs a host g++ with C++20 and gcc, nothing else. Options: `-D NAME=VALUE`, `-q` (hide warnings), `--nofl-bit 8|15`.
 
-The generated `room.sdsp.h` holds the 1344-byte EXB image and a `SrlDspImage` for it. Pass `SRLDSP_ROOM_DATA` to avr (`avrEffectFromExb`) or to calypone's `load_dsp_effect`.
+The generated `room.sdsp.h` holds the 1344-byte EXB image and a `SrlDspImage` for it. Pass `SRLDSP_ROOM_DATA` to avr (`avrEffectFromExb`). calypone's `load_dsp_effect` reads a 1280-byte CD file instead (see the [SCSP manual](docs/manual/scsp-dsp.md)).
 
 `run` feeds the WAV's channels to MIXS[0] and MIXS[1], collects EFREG[0] and EFREG[1], and uses the same SCSP model as avr's tests (`modules_extra/avr/test/scspdsp_sim.c`, BSD-3, see `avr/test/NOTICE.md`). A ring that is read in the 16-bit float format starts filled with PACK(0), because a zero word unpacks to +0.5 of full scale, not to silence.
 
