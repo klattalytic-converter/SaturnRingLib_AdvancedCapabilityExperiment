@@ -63,7 +63,7 @@ std::vector<Token> lex(const std::string &s, Diags &diags)
                 while (i < s.size() && hexVal(s[i]) >= 0) adv();
             } else {
                 while (i < s.size() && std::isdigit((unsigned char)s[i])) adv();
-                if (i < s.size() && s[i] == '.') { real = true; adv(); while (i < s.size() && std::isdigit((unsigned char)s[i])) adv(); }
+                if (i + 1 < s.size() && s[i] == '.' && s[i + 1] != '.') { real = true; adv(); while (i < s.size() && std::isdigit((unsigned char)s[i])) adv(); }
             }
             t.text = s.substr(b, i - b);
             if (real) { t.kind = Tok::Real; t.rval = std::strtod(t.text.c_str(), nullptr); }
@@ -95,7 +95,7 @@ std::vector<Token> lex(const std::string &s, Diags &diags)
             t.kind = Tok::String;
             t.text = v;
         } else {
-            static const char *two[] = {"+=", "<<", ">>"};
+            static const char *two[] = {"+=", "<<", ">>", ".."};
             t.kind = Tok::Punct;
             bool matched = false;
             for (const char *p : two) {

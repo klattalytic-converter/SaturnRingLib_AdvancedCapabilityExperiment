@@ -3,6 +3,7 @@
 //   srldspc build  FILE -o DIR     write NAME.exb, NAME.lst and NAME.sdsp.h
 //   srldspc disasm FILE.exb        print an .sdsp source for an EXB image
 //   srldspc run    FILE            run on the host DSP model (WAV in, WAV out)
+//   srldspc report FILE.sdsp       resources and lane counts of a kernel
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
@@ -11,6 +12,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include "kernel_scsp.hpp"
 #include "run_scsp.hpp"
 #include "scsp.hpp"
 #include "wav.hpp"
@@ -36,6 +38,7 @@ void usage(FILE *f)
         "  srldspc build  FILE.sdsp -o DIR        writes NAME.exb, NAME.lst, NAME.sdsp.h\n"
         "  srldspc disasm FILE.exb [-o FILE.sdsp]\n"
         "  srldspc run    FILE.sdsp|FILE.exb [--in in.wav] [--out out.wav] [--impulse] [--tail SECONDS]\n"
+        "  srldspc report FILE.sdsp               resources and lane counts of a kernel\n"
         "options: -D NAME=VALUE   define a constant     --nofl-bit 8|15   NOFL bit of the MPRO word (default 8)\n"
         "         -q              hide warnings\n",
         f);
@@ -201,6 +204,44 @@ std::string headerFor(const scsp::Program &p, const std::string &fileName, const
     return h;
 }
 
+// A kernel source: check, build and report take it; the other commands do not.
+bool kernelFile(const Cli &c, std::string &src)
+{
+    if (endsWith(c.file, ".exb") || !readFile(c.file, src)) return false;
+    return scsp::isKernelSource(src);
+}
+
+int cmdKernel(const Cli &c, const std::string &src)
+{
+    Diags diags(c.file);
+    scsp::Kernel k;
+    scsp::parseKernel(src, c.defs, c.opt, diags, k);
+    diags.print(stderr, !c.quiet);
+    if (diags.errors()) return 1;
+    if (scsp::kernelMaxLanes(k) == 0) {
+        std::fprintf(stderr, "%s: the kernel does not fit the DSP even with one lane\n%s", c.file.c_str(), scsp::kernelReport(k).c_str());
+        return 1;
+    }
+    if (c.cmd == "report") {
+        std::fputs(scsp::kernelReport(k).c_str(), stdout);
+    } else if (c.cmd == "check") {
+        std::printf("%s: ok, kernel %s, %d steps per lane, up to %d lanes\n", c.file.c_str(), k.name.c_str(), k.laneSteps,
+                    scsp::kernelMaxLanes(k));
+    } else if (c.cmd == "build") {
+        std::string dir = c.output.empty() ? "." : c.output;
+        std::string lst = scsp::kernelListing(k), hdr = scsp::kernelHeader(k, baseName(c.file));
+        if (!writeFile(dir + "/" + stem(c.file) + ".lst", lst.data(), lst.size()) ||
+            !writeFile(dir + "/" + baseName(c.file) + ".h", hdr.data(), hdr.size())) {
+            std::fprintf(stderr, "srldspc: cannot write into %s\n", dir.c_str());
+            return 1;
+        }
+    } else {
+        std::fprintf(stderr, "srldspc: %s does not take a kernel yet\n", c.cmd.c_str());
+        return 1;
+    }
+    return 0;
+}
+
 int cmdCheck(const Cli &c)
 {
     scsp::Program p;
@@ -284,6 +325,10 @@ int main(int argc, char **argv)
     if (!parseCli(argc, argv, c)) { usage(stderr); return 2; }
     if (c.cmd == "help" || c.cmd == "-h" || c.cmd == "--help") { usage(stdout); return 0; }
     if (c.file.empty()) { usage(stderr); return 2; }
+    std::string src;
+    if ((c.cmd == "check" || c.cmd == "build" || c.cmd == "report" || c.cmd == "run" || c.cmd == "disasm") && kernelFile(c, src))
+        return cmdKernel(c, src);
+    if (c.cmd == "report") { std::fprintf(stderr, "srldspc: report reads an .sdsp file with a kernel\n"); return 1; }
     if (c.cmd == "check") return cmdCheck(c);
     if (c.cmd == "build") return cmdBuild(c);
     if (c.cmd == "disasm") return cmdDisasm(c);

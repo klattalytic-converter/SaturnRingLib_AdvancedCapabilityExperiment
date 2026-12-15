@@ -1,0 +1,2 @@
+// expect: outside [-1, 1)
+kernel k(in x: i16, out o: i16) { o = 1.5 * x; }

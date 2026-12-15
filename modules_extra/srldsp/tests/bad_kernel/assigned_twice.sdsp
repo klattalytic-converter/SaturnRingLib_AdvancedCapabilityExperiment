@@ -1,0 +1,2 @@
+// expect: assigned twice
+kernel k(in x: i16, out o: i16) { o = 0.5 * x; o = 0.25 * x; }

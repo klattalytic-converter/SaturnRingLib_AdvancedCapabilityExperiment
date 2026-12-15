@@ -1,0 +1,2 @@
+// expect: is never assigned
+kernel k(in x: i16, out o: i16[2]) { o[0] = 0.5 * x; }

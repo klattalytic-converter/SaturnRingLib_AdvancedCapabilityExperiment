@@ -5,9 +5,9 @@ A small language and tool for programs that run on the Saturn's two DSPs. One la
 | | SCSP dialect (`.sdsp`) | SCU dialect (`.udsp`) |
 | --- | --- | --- |
 | Main job | AVR-style stream maths on the SCSP DSP, effects later | fast 3D and maths on the SCU DSP |
-| Status | **steps blocks work** (this release) | not started (plan: U1 to U3) |
+| Status | **`steps` blocks (S1) and stream `kernel`s (S2) work** | not started (plan: U1 to U3) |
 
-The full plan is in [docs/dsp-language-plan.md](docs/dsp-language-plan.md). This release is step S1: the tool, the SCSP `steps` layer, `disasm`, `run`, and tests that round-trip every SEGA effect image and avr's geometry program. The `kernel` and `effect` layers that schedule steps for you come in S2.
+The full plan is in [docs/dsp-language-plan.md](docs/dsp-language-plan.md). S1 is the tool, the SCSP `steps` layer, `disasm`, `run`, and tests that round-trip every SEGA effect image and avr's geometry program. S2 is the `kernel` layer below: you write what each output is, srldspc schedules the steps, and avr runs several copies side by side. The driver call that starts a kernel from game code (`avrBeginKernel`) and a Saturn sample come next (S2b); audio `effect` blocks come last.
 
 ## Use
 
@@ -28,6 +28,36 @@ srldspc.sh run    room.sdsp --impulse       # one full-scale sample in, writes r
 The generated `room.sdsp.h` holds the 1344-byte EXB image and a `SrlDspImage` for it. Pass `SRLDSP_ROOM_DATA` to avr (`avrEffectFromExb`) or to calypone's `load_dsp_effect`.
 
 `run` feeds the WAV's channels to MIXS[0] and MIXS[1], collects EFREG[0] and EFREG[1], and uses the same SCSP model as avr's tests (`modules_extra/avr/test/scspdsp_sim.c`, BSD-3, see `avr/test/NOTICE.md`). A ring that is read in the 16-bit float format starts filled with PACK(0), because a zero word unpacks to +0.5 of full scale, not to silence.
+
+## Kernels: AVR-style stream maths (SCSP)
+
+A kernel says what each output element is, as a sum of `coefficient * input` terms. srldspc turns it into one **lane**: the steps that read one element of every input, compute, and write one element of every output. avr runs as many lanes side by side as the DSP has room for, one element each per sample, behind its counter preamble (`avr_geo2.h`).
+
+```
+kernel transform(in v: i16[3], out o: i16[3], uniform m: coef[3][4]) {
+    for r in 0..3 {
+        o[r] = m[r][0] * v[0] + m[r][1] * v[1] + m[r][2] * v[2] + m[r][3];   // m[r][3] alone: times the constant word
+    }
+}
+```
+
+| Piece | Meaning |
+| --- | --- |
+| `in v: i16[3]`, `out o: i16` | 16-bit element arrays in sound RAM, one element per lane per sample. Scalars have no `[n]` |
+| `uniform m: coef[3][4]` | COEF values the game sets at run time, one set per lane. `shared uniform` gives all lanes one set, which saves COEF slots |
+| `term * term` | a coefficient (uniform element or a number such as `0.375`, `-0.25`, a `const`) times one input. Two inputs cannot be multiplied |
+| a uniform alone | the uniform times avr's constant word (256), which is a translation: raw value / 128 output units |
+| `shift clamp \| x2clamp \| x2wrap \| wrap` | after the sum, per output. COEF stays below 1.0 in size, so use `x2clamp` for gains above 1 |
+| `for i in 0..n { }`, `const` | unrolled at compile time |
+
+COEF is a fraction of full scale: raw value / 32768, 13 bits (steps of 1/4096). Integers in the avr API are raw values; a decimal point in a kernel means a fraction. Only sums of terms work in S2: no `abs`, `min`, `max` or `clamp0` (the SCSP shifter only saturates), and no `f16` elements. Do those on the SH-2.
+
+```
+srldspc.sh report std/transform.sdsp    # steps, MADRS, MEMS and COEF per lane, lanes that fit, what stops the next one
+srldspc.sh build  std/light.sdsp -o build   # build/light.lst and build/light.sdsp.h (an AvrKernel for libavr/avr_kernel.h)
+```
+
+`std/` has `transform` (5 lanes, as avr's geometry program), `light`, `scale_bias`, `lerp` and `half`. The generated header holds the lane program with canonical slot numbers; `avrKernelBuild` (`modules_extra/avr/src/avr_kernel.c`, no hardware access) moves them for each lane and writes the counter preamble. `avrKernelMaxLanes`, `avrKernelCoefSlot` and `avrKernelMadrs` give the numbers a driver needs. The tests run every kernel on the SCSP model at its largest lane count and compare each output with a C reference.
 
 ## The steps layer
 
@@ -75,7 +105,8 @@ The NOFL bit of the MPRO word: 8 (Mednafen, Yabause, libavr, the default here) o
 ## Tests
 
 ```
-tests/run_tests.sh      # round trips (7 SEGA images, avr geometry for 1/3/5 streams), refused sources, listings, run
+tests/run_tests.sh      # round trips (7 SEGA images, avr geometry for 1/3/5 streams), refused sources, listings, run,
+                        # and every std kernel on the SCSP model against a C reference
 ```
 
 CI runs it as `srldsp-host-test`.

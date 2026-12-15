@@ -1,0 +1,6 @@
+// o = k * v + b for each of three components, with one scale and one bias per lane.
+kernel scale_bias(in v: i16[3], out o: i16[3], uniform k: coef, uniform b: coef) {
+    for i in 0..3 {
+        o[i] = k * v[i] + b;
+    }
+}

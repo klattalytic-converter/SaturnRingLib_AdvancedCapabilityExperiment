@@ -10,7 +10,7 @@ CXXFLAGS += -std=c++20 -Wall -Wextra -I$(SIM)
 CFLAGS   ?= -O2
 CFLAGS   += -std=c11 -Wall -Wextra
 
-OBJS := $(OUT)/lexer.o $(OUT)/scsp.o $(OUT)/wav.o $(OUT)/run_scsp.o $(OUT)/main.o $(OUT)/scspdsp_sim.o
+OBJS := $(OUT)/lexer.o $(OUT)/scsp.o $(OUT)/kernel_scsp.o $(OUT)/wav.o $(OUT)/run_scsp.o $(OUT)/main.o $(OUT)/scspdsp_sim.o
 
 $(OUT)/srldspc: $(OBJS)
 	$(CXX) $(CXXFLAGS) -o $@ $(OBJS)

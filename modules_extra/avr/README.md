@@ -239,3 +239,7 @@ What fits beside n streams (steps, COEF, MADRS, MEMS of the 128, 64, 32, 32 avai
 
 So "HybridLow" is REVERB01 with 3 streams, and DLY leaves 4. Switching modes at run time, the CD flag and a ring beside the
 geometry window are the next step (the geometry data must sit above the ring words).
+
+## Kernels from srldspc (modules_extra/srldsp)
+
+`src/avr_kernel.c` and `INC/libavr/avr_kernel.h` build the DSP program for a stream kernel compiled by `srldspc`: the counter preamble of geometry v2, then n copies (lanes) of the kernel's lane program with their slots moved. No hardware access; the host test in `srldsp/tests` runs every standard kernel on the SCSP model. The driver call that starts a kernel from game code comes in a later step.

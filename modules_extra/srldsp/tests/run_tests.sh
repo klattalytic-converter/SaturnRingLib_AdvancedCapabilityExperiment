@@ -43,6 +43,18 @@ for f in "$here"/bad/*.sdsp; do
     fi
 done
 
+for f in "$here"/bad_kernel/*.sdsp; do
+    name=$(basename "$f" .sdsp)
+    want=$(sed -n '1s|^// expect: ||p' "$f")
+    if "$srldspc" check "$f" > "$work/bad.out" 2> "$work/bad.err"; then
+        fail "bad_kernel/$name was accepted"
+    elif grep -qF -- "$want" "$work/bad.err"; then
+        ok "bad_kernel/$name"
+    else
+        fail "bad_kernel/$name: wanted '$want', got: $(cat "$work/bad.err")"
+    fi
+done
+
 # 3. The names test must build to the expected listing.
 "$srldspc" build "$here/good/names.sdsp" -o "$work/out" -D UNUSED=1 2>&1 || fail "good/names build"
 if diff -u "$here/good/names.lst" "$work/out/names.lst" > "$work/names.diff"; then ok "good/names listing"; else fail "good/names listing"; cat "$work/names.diff"; fi
@@ -59,6 +71,21 @@ l0=$(word "$work/dly.wav" 44)
 l1=$(word "$work/dly.wav" $((44 + 12286 * 4)))
 r1=$(word "$work/dly.wav" $((44 + 11263 * 4 + 2)))
 [ "$l0" = "18006" ] && [ "$l1" = "14729" ] && [ "$r1" = "14729" ] && ok "run DLY: echoes at 12286 (L) and 11263 (R)" || fail "run DLY gave $l0 $l1 $r1"
+
+# 5. Kernels: compile the standard ones, run them on the SCSP model through avr's lane builder, compare with C references.
+mkdir -p "$work/kern"
+for k in transform light scale_bias lerp half; do
+    "$srldspc" build "$mod/std/$k.sdsp" -o "$work/kern" || fail "build std/$k"
+done
+if gcc -std=c11 -Wall -Wextra -Werror -DAVR_RING_RBL=2 -Wno-int-to-pointer-cast -I"$work/kern" -I"$repo/modules_extra/avr/INC" \
+       -I"$repo/modules_extra/avr/src" -I"$repo/modules_extra/avr/test" "$here/kernel_test.c" \
+       "$repo/modules_extra/avr/src/avr_kernel.c" "$repo/modules_extra/avr/src/avr_geo2.c" "$repo/modules_extra/avr/src/avr_dsp_program.c" \
+       "$repo/modules_extra/avr/test/scspdsp_sim.c" -o "$work/kernel_test" 2> "$work/kernel_test.err"; then
+    if "$work/kernel_test" > "$work/kernel_test.out"; then ok "kernels on the SCSP model: $(tail -1 "$work/kernel_test.out")"; else fail "kernels"; cat "$work/kernel_test.out"; fi
+else
+    fail "kernel test did not compile"; cat "$work/kernel_test.err"
+fi
+"$srldspc" report "$mod/std/transform.sdsp" | grep -q "^lanes: 5 " && ok "report: transform fits 5 lanes" || fail "report transform"
 
 if [ "$fails" -ne 0 ]; then echo "$fails test(s) failed"; exit 1; fi
 echo "all srldsp tests passed"

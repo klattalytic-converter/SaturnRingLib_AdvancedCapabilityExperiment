@@ -1,0 +1,2 @@
+// expect: f16 elements are not supported yet
+kernel k(in x: f16, out o: i16) { o = 0.5 * x; }
