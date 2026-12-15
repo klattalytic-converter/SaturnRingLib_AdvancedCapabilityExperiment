@@ -1,11 +1,19 @@
 #ifndef LIBAVR_AVR_H
 #define LIBAVR_AVR_H
 
+// Engine 2 (default) needs no 68K: only the SCSP DSP and a window of sound RAM. Engine 1 is the old design with its own
+// 68K timer program; it needs the 68K, all of sound RAM and the SCSP DSP.
+#ifndef AVR_ENGINE
+#define AVR_ENGINE 2
+#endif
+
+#if AVR_ENGINE == 1
 #if defined(SRL_USE_SGL_SOUND_DRIVER) && SRL_USE_SGL_SOUND_DRIVER == 1
 #error "libavr needs the 68K, sound RAM and SCSP DSP; build with SRL_USE_SGL_SOUND_DRIVER = 0"
 #endif
 #if defined(SRL_SCSP_OWNER_CALYPONE) || defined(SRL_SCSP_OWNER_PONESOUND)
 #error "libavr and another SCSP owner module both load a 68K program; enable only one"
+#endif
 #endif
 
 #include "libavr/avr_types.h"
@@ -48,6 +56,11 @@ int avrInit(void);
 void avrShutdown(void);
 void avrReset(void);
 void avrRepairVectors(void);
+
+#if AVR_ENGINE == 2
+// Diagnostic: how often avrBegin had to repeat the start write since avrInit (a write lost against the DSP's own).
+int avrStartRetries(void);
+#endif
 int avrCreateBuffer(AvrBuffer *buf, const AvrBufferDesc *desc);
 void avrDestroyBuffer(AvrBuffer *buf);
 void avrUploadStream(AvrBuffer *buf, int stream, const vertex_aos_t *verts, int n);

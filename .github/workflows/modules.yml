@@ -26,6 +26,8 @@ jobs:
           - { module: smpc, header: smpc.hpp }
           - { module: decompression, header: decompression.hpp }
           - { module: avr, header: libavr.hpp }
+          - { module: avr, header: libavr.hpp, extra: "SRL_USE_SGL_SOUND_DRIVER = 1" }
+          - { module: avr, header: libavr.hpp, extra: "AVR_ENGINE = 1\nSRL_USE_SGL_SOUND_DRIVER = 0" }
           - { module: calypone, header: calypone/pcmsys.h }
           - { module: libcopro, header: libcopro.hpp, extra: LIBCOPRO_PATCH_DISC = 0 }
           - { module: truemotion, header: truemotion.hpp, extra: "SRL_USE_SGL_SOUND_DRIVER = 1\nSRL_CUSTOM_CCFLAGS =" }
@@ -83,3 +85,15 @@ jobs:
           gcc -std=c11 -Wall -Wextra -Werror -Wno-int-to-pointer-cast -DAVR_RING_RBL=2 -I../src -I../INC \
             host_dsp_user_test.c ../src/avr_dsp_program.c ../src/avr_dsp_user.c -o /tmp/avr_user_test
           /tmp/avr_user_test
+
+  avr-probe-sample:
+    name: avr probe sample
+    runs-on: ubuntu-latest
+    container:
+      image: willll/saturn-docker:gcc_14.2.0_vanilla
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          submodules: recursive
+      - name: Build the sample, linked
+        run: make -C "Samples/Modules - AVR Probe" SRL_INSTALL_ROOT=../.. all

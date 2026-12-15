@@ -63,7 +63,7 @@ static void setup_batch(ScspDsp *d, Batch *b, int streams, int n, int seed)
     for (int i = 0; i < DSP_COEF_COUNT; i++)
         d->coef[i] = coef[i];
     uint16_t madrs[DSP_MADRS_COUNT];
-    dsp_geo2_madrs(madrs, streams, n, (const uint16_t (*)[3])b->inReg, (const uint16_t (*)[3])b->outReg, CONST_WORD, COUNTER_W);
+    dsp_geo2_madrs(madrs, streams, n, b->inReg, b->outReg, CONST_WORD, COUNTER_W);
     memcpy(d->madrs, madrs, sizeof madrs);
 }
 

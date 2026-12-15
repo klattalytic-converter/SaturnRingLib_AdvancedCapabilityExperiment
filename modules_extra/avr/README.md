@@ -5,6 +5,13 @@ timing helper. It transforms up to 5 vertex streams with their own matrix; each 
 vertex per audio sample (44100 per second). The SH-2 starts a batch and collects the results later; it is
 free in between. Upstream: AVR by "saturn-examples contributors", MIT licence (`LICENSE.txt`).
 
+> **Two engines.** `AVR_ENGINE = 2` (default) has no 68K program: the DSP takes the vertex index from a counter word in sound
+> RAM, so avr only needs the SCSP DSP and one 128 KB window of sound RAM and works beside a sound driver (the SGL driver, calypone).
+> The API below is the same for both engines. Engine 2 is new and has run on a host model of the DSP only; see "Engine 2" at the
+> end and `Samples/Modules - AVR Probe`. `AVR_ENGINE = 1` is the engine described in the rest of this file and needs
+> `SRL_USE_SGL_SOUND_DRIVER = 0` and no other SCSP owner. The caller-program feature ("Free DSP steps", `avrDspConfigure`) is
+> engine 1 only until effect sections replace it. Design: `docs/avr-modes-design-v2.md`.
+
 ## Enable
 
 In the project makefile:
@@ -186,3 +193,26 @@ block, so it does not depend on `AVR_RING_RBL`.
   audio output and AVR results with the merged program on hardware or an emulator with DSP timing.
 - Not run on hardware. DSP arithmetic and pipeline timing: checked against the Mednafen and Yabause DSP
   sources only.
+
+## Engine 2
+
+```make
+MODULES_EXTRA = avr
+# AVR_WINDOW_BASE = 0x20000   # byte offset of the 128 KB window in sound RAM, a multiple of 0x2000
+```
+
+- Takes over only the SCSP DSP (MPRO, COEF, MADRS, RBC) and the window. It does not touch the 68K, the timers, the
+  interrupt registers or the rest of sound RAM. `module.mk` sets `SRL_SCSP_DSP_OWNER := avr` so a second DSP user fails at
+  make time. Choose `AVR_WINDOW_BASE` so it does not overlap the sound driver's data.
+- `avrInit()` sets MEM4MB, clears MPRO, loads the geometry program and parks it. It returns 0 (no hardware wait).
+- A batch is started with one write of the start value into the counter word at window word 0x11 and ends when that word's
+  index (`word >> 4`) reaches 2047. The program keeps running while parked and rewrites one pad word per region.
+  If the start write lands between the DSP's read and write of the counter in the same sample it is lost; `avrBegin` sees
+  the counter still parked and writes again (up to 8 times, `avrStartRetries()` counts them).
+- At least 16 vertices are processed per batch (shorter buffers are padded with zeros), at most 2046 per stream. Streams
+  share one counter, so a batch takes as many samples as the longest stream.
+- Memory: 30 regions of `n + 1` words per buffer, in the window from word 0x1800 on.
+- Not verified on hardware: the NOFL bit position, TABLE address wrap and the start-write race. `Samples/Modules - AVR Probe`
+  checks them and the whole path on the Saturn or in an emulator that models the DSP.
+- Host tests: `test/scspdsp_sim_test.c` and `test/avr_geo2_test.c` run the program on a C model of the DSP (counter, park,
+  any DEC, a lost start write).

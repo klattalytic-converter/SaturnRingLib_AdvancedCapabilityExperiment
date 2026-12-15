@@ -45,7 +45,7 @@ void dsp_geo2_coef(int16_t coef[DSP_COEF_COUNT]);
 // are shifted so that vertex i sits at region + i, whatever n is. constWord and counterWord are window offsets.
 // Every region needs n + 1 words (the last is the pad that the parked program rewrites).
 void dsp_geo2_madrs(uint16_t madrs[DSP_MADRS_COUNT], int nStreams, int n,
-                    const uint16_t inRegion[][GEO_NUM_COMPS], const uint16_t outRegion[][GEO_NUM_COMPS],
+                    uint16_t inRegion[][GEO_NUM_COMPS], uint16_t outRegion[][GEO_NUM_COMPS],
                     uint16_t constWord, uint16_t counterWord);
 
 #endif

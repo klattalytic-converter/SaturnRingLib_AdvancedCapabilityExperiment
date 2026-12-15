@@ -54,7 +54,7 @@ void dsp_geo2_coef(int16_t coef[DSP_COEF_COUNT])
 }
 
 void dsp_geo2_madrs(uint16_t madrs[DSP_MADRS_COUNT], int nStreams, int n,
-                    const uint16_t inRegion[][GEO_NUM_COMPS], const uint16_t outRegion[][GEO_NUM_COMPS],
+                    uint16_t inRegion[][GEO_NUM_COMPS], uint16_t outRegion[][GEO_NUM_COMPS],
                     uint16_t constWord, uint16_t counterWord)
 {
     for (int i = 0; i < DSP_MADRS_COUNT; i++)
