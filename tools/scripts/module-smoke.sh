@@ -6,7 +6,7 @@ set -e
 module=$1
 header=$2
 extra=$3
-dir=Projects/smoke-$module
+dir=Projects/smoke-$(echo "$module" | tr " " "-")
 
 rm -rf "$dir"
 mkdir -p "$dir/src"
