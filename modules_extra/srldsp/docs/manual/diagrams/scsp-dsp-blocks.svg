@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 730" width="960" height="730" role="img" aria-labelledby="scsp-title scsp-desc">
+  <title id="scsp-title">SCSP DSP step block diagram</title>
+  <desc id="scsp-desc">One step of the SCSP DSP: inputs select an X operand, coefficients or registers give the Y operand, the multiplier and adder form ACC, the shifter feeds the destinations, and memory steps reach the sound RAM ring. Schematic, not to scale.</desc>
+  <defs>
+    <style>
+      @font-face { font-family: "FiraCode-VF"; src: url("../fonts/FiraCode-VF.ttf") format("truetype"); }
+      text { font-family: "FiraCode-VF", monospace; font-size: 15px; fill: #1d1d1f; text-anchor: middle; }
+      text.s { font-size: 13px; fill: #55555c; }
+      text.m { font-size: 14px; }
+      .box { fill: #ffffff; stroke: #1d1d1f; stroke-width: 1.5; }
+      .wire { fill: none; stroke: #1d1d1f; stroke-width: 1.5; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1d1d1f"/>
+    </marker>
+  </defs>
+
+  <!-- Inputs -->
+  <rect class="box" x="170" y="30" width="620" height="60"/>
+  <text x="480" y="56">Inputs: MIXS[0..15], EXTS[0..1], MEMS[0..31], TEMP[0..127]</text>
+  <text class="s" x="480" y="77">the step's IRA field selects one value (INPUTS)</text>
+  <path class="wire" marker-end="url(#arrow)" d="M250,90 V130"/>
+
+  <!-- Operands -->
+  <rect class="box" x="60" y="130" width="380" height="70"/>
+  <text x="250" y="158">X operand</text>
+  <text class="s" x="250" y="181">INPUTS or TEMP[n]</text>
+  <rect class="box" x="500" y="130" width="400" height="70"/>
+  <text x="700" y="158">Y operand</text>
+  <text class="s" x="700" y="181">FRC_REG, COEF[n], Y_REG (yhi, ylo)</text>
+
+  <!-- Multiplier and adder -->
+  <path class="wire" marker-end="url(#arrow)" d="M250,200 V240"/>
+  <path class="wire" marker-end="url(#arrow)" d="M700,200 V240"/>
+  <rect class="box" x="200" y="240" width="560" height="60"/>
+  <text x="480" y="266">Multiplier: X * Y, shifted right 12</text>
+  <text class="s" x="480" y="288">one multiply per step</text>
+  <path class="wire" marker-end="url(#arrow)" d="M480,300 V330"/>
+  <rect class="box" x="200" y="330" width="560" height="60"/>
+  <text x="480" y="356">Adder: ACC = product + B</text>
+  <text class="s" x="480" y="378">B: previous ACC, TEMP[n], or 0; can be negated</text>
+
+  <!-- Shifter -->
+  <path class="wire" marker-end="url(#arrow)" d="M480,390 V430"/>
+  <rect class="box" x="200" y="430" width="560" height="60"/>
+  <text x="480" y="456">Shifter: clamp, x2clamp, x2wrap, wrap</text>
+  <text class="s" x="480" y="478">acts on the ACC of the step before</text>
+
+  <!-- Destinations -->
+  <path class="wire" marker-end="url(#arrow)" d="M240,490 V530"/>
+  <path class="wire" marker-end="url(#arrow)" d="M400,490 V530"/>
+  <path class="wire" marker-end="url(#arrow)" d="M560,490 V530"/>
+  <path class="wire" marker-end="url(#arrow)" d="M720,490 V530"/>
+  <rect class="box" x="145" y="530" width="160" height="60"/>
+  <text x="225" y="556" class="m">TEMP[n]</text>
+  <text class="s" x="225" y="577">read a sample later</text>
+  <rect class="box" x="315" y="530" width="160" height="60"/>
+  <text x="395" y="556" class="m">EFREG[n] +=</text>
+  <text class="s" x="395" y="577">mixer output</text>
+  <rect class="box" x="485" y="530" width="160" height="60"/>
+  <text x="565" y="556" class="m">FRC_REG, ADRS_REG</text>
+  <text class="s" x="565" y="577">loads from shifter</text>
+  <rect class="box" x="655" y="530" width="160" height="60"/>
+  <text x="735" y="556">MWT data</text>
+  <text class="s" x="735" y="577">to sound RAM</text>
+
+  <!-- Sound RAM ring -->
+  <path class="wire" marker-end="url(#arrow)" d="M735,590 V620"/>
+  <rect class="box" x="165" y="620" width="630" height="85"/>
+  <text x="480" y="645">Sound RAM ring (MRD, MWT)</text>
+  <text x="480" y="667">address = MADRS[n] + DEC + ADRS + RBP x 4096</text>
+  <text class="s" x="480" y="689">MEMS[n] = mem latches the last MRD read</text>
+</svg>

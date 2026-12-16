@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" role="img" aria-labelledby="scu-title scu-desc">
+  <title id="scu-title">SCU DSP block diagram</title>
+  <desc id="scu-desc">Program RAM and the sequencer send the operation word to data RAM, the multiplier, the ALU and the DMA unit. Schematic, not to scale.</desc>
+  <defs>
+    <style>
+      @font-face { font-family: "FiraCode-VF"; src: url("../fonts/FiraCode-VF.ttf") format("truetype"); }
+      text { font-family: "FiraCode-VF", monospace; font-size: 15px; fill: #1d1d1f; text-anchor: middle; }
+      text.s { font-size: 13px; fill: #55555c; }
+      text.l { text-anchor: start; }
+      .box { fill: #ffffff; stroke: #1d1d1f; stroke-width: 1.5; }
+      .wire { fill: none; stroke: #1d1d1f; stroke-width: 1.5; }
+      .ctl { fill: none; stroke: #8a8a92; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1d1d1f"/>
+    </marker>
+  </defs>
+
+  <!-- Program side -->
+  <rect class="box" x="30" y="30" width="210" height="60"/>
+  <text x="135" y="56">Program RAM</text>
+  <text class="s" x="135" y="77">256 words x 32 bits</text>
+  <path class="wire" marker-end="url(#arrow)" d="M240,60 H300"/>
+  <rect class="box" x="300" y="30" width="230" height="60"/>
+  <text x="415" y="56">Sequencer</text>
+  <text class="s" x="415" y="77">PC, TOP, LOP, flags</text>
+
+  <!-- Operation word bus -->
+  <path class="wire" d="M415,90 V120 H880"/>
+  <path class="wire" d="M135,120 V170"/>
+  <path class="wire" d="M455,120 V170"/>
+  <path class="wire" d="M855,120 V170"/>
+  <text class="s l" x="600" y="112">operation word fields</text>
+
+  <!-- Data RAM and buses -->
+  <rect class="box" x="30" y="170" width="210" height="120"/>
+  <text x="135" y="198">Data RAM 0-3</text>
+  <text class="s" x="135" y="219">4 banks x 64 x 32</text>
+  <text class="s" x="135" y="240">CT0-CT3 address</text>
+  <text class="s" x="135" y="262">SH-2 access when stopped</text>
+  <path class="wire" marker-end="url(#arrow)" d="M240,195 H380"/>
+  <text class="s" x="310" y="186">X bus</text>
+  <path class="wire" marker-end="url(#arrow)" d="M240,265 H380"/>
+  <text class="s" x="310" y="256">Y bus</text>
+
+  <!-- Multiplier path -->
+  <rect class="box" x="380" y="170" width="150" height="50"/>
+  <text x="455" y="200">RX</text>
+  <rect class="box" x="380" y="240" width="150" height="50"/>
+  <text x="455" y="270">RY</text>
+  <path class="wire" marker-end="url(#arrow)" d="M530,195 H580"/>
+  <path class="wire" marker-end="url(#arrow)" d="M530,265 H580"/>
+  <rect class="box" x="580" y="170" width="150" height="120"/>
+  <text x="655" y="200">MUL</text>
+  <text class="s" x="655" y="222">RX x RY</text>
+  <text class="s" x="655" y="244">64-bit product</text>
+  <text class="s" x="655" y="266">low 48 bits to P</text>
+  <path class="wire" marker-end="url(#arrow)" d="M655,290 V330"/>
+  <rect class="box" x="580" y="330" width="150" height="50"/>
+  <text x="655" y="360">P (PH:PL)</text>
+
+  <!-- ALU and accumulator -->
+  <path class="wire" marker-end="url(#arrow)" d="M730,355 H755 V215 H780"/>
+  <rect class="box" x="780" y="170" width="150" height="120"/>
+  <text x="855" y="200">ALU</text>
+  <text class="s" x="855" y="222">32 and 48-bit</text>
+  <text class="s" x="855" y="244">logic, add, shift</text>
+  <text class="s" x="855" y="266">AD2 on A and P</text>
+  <path class="wire" marker-end="url(#arrow)" d="M835,290 V330"/>
+  <path class="wire" marker-end="url(#arrow)" d="M875,330 V290"/>
+  <rect class="box" x="780" y="330" width="150" height="50"/>
+  <text x="855" y="360">A (ACH:ACL)</text>
+  <path class="wire" d="M855,380 V420"/>
+
+  <!-- D1 bus, DMA and D0 bus -->
+  <path class="wire" d="M135,290 V460"/>
+  <path class="wire" d="M135,420 H930"/>
+  <text class="s l" x="560" y="411">D1 bus</text>
+  <rect class="box" x="30" y="460" width="210" height="55"/>
+  <text x="135" y="487">DMA unit</text>
+  <text class="s" x="135" y="506">RA0 (read), WA0 (write)</text>
+  <path class="wire" marker-end="url(#arrow)" d="M240,487 H600"/>
+  <text class="s" x="420" y="478">D0 bus</text>
+  <rect class="box" x="600" y="460" width="330" height="55"/>
+  <text x="765" y="487">Work RAM (SH-2 side)</text>
+  <text class="s" x="765" y="506">reached only through DMA</text>
+</svg>

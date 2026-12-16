@@ -1,0 +1,1852 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>SCU DSP programmer's manual</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="style/manual.css" />
+</head>
+<body>
+<h1 id="scu-dsp-programmers-manual-srldsp-udsp-dialect">SCU DSP
+programmer's manual (srldsp .udsp dialect)</h1>
+<p>How to write, check, simulate and load programs for the Saturn SCU
+DSP with <code>srldspc</code> and the <code>.udsp</code> dialect.</p>
+<blockquote>
+<p><strong>Status:</strong> This repo has a working host toolchain: the
+<code>.udsp</code> front end, the scu-dsp-asm assembler linked into
+<code>srldspc</code>, a checker, a listing and header generator, a
+disassembler and a simulator. The simulator agrees with C models of
+winder and winder2 and with the udiv sample. Nothing here has been
+compared with real hardware or with SEGA's <code>DSPSIM.EXE</code>. The
+Saturn-side loader <code>&lt;srldsp/srldsp_scu.hpp&gt;</code> has not
+run on a Saturn or an emulator. DMA timing, the T0 flag, the V flag, DMA
+address-add codes above 2 and DMA into program RAM are not modelled or
+not validated. Statements in this manual marked "unverified" come from
+the model or from SEGA documents and have no hardware check behind
+them.</p>
+</blockquote>
+<h2 id="contents">Contents</h2>
+<ol type="1">
+<li><a href="#overview-and-hardware-model">Overview and hardware
+model</a></li>
+<li><a href="#getting-started">Getting started</a></li>
+<li><a href="#assembly-language-reference">Assembly language
+reference</a></li>
+<li><a href="#instruction-reference">Instruction reference</a></li>
+<li><a href="#programming-guide">Programming guide</a></li>
+<li><a href="#saturn-integration">Saturn integration</a></li>
+<li><a href="#simulator-and-hardware-status">Simulator and hardware
+status</a></li>
+<li><a href="#pitfalls-and-faq">Pitfalls and FAQ</a></li>
+<li><a href="#appendix-a-opcode-table">Appendix A: opcode table</a></li>
+<li><a href="#appendix-b-bit-field-table">Appendix B: bit-field
+table</a></li>
+<li><a href="#appendix-c-checker-errors-and-warnings">Appendix C:
+checker errors and warnings</a></li>
+</ol>
+<h2 id="overview-and-hardware-model">Overview and hardware model</h2>
+<p>The SCU DSP is a small fixed-point coprocessor inside the Saturn's
+System Control Unit. It runs its own program from a private program RAM,
+works on four private data RAM banks, and reaches work RAM only through
+its own DMA channel. The SH-2 loads a program, starts it, and waits for
+it to stop. <img src="diagrams/scu-dsp-blocks.png"
+alt="SCU DSP block diagram" /></p>
+<p>The diagram is schematic and not to scale. Its SVG source is
+<code>diagrams/scu-dsp-blocks.svg</code>.</p>
+<p>One 32-bit operation word can drive the ALU, the X bus, the Y bus and
+the D1 bus at once, so a single word can load two multiplier inputs,
+take a product, add the previous product to the accumulator and store a
+result (SCU User's Manual 4.5). Packing these fields is where SCU DSP
+code gains its speed.</p>
+<h3 id="memories">Memories</h3>
+<table>
+<thead>
+<tr class="header">
+<th>Memory</th>
+<th>Size</th>
+<th>Access</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Program RAM</td>
+<td>256 words of 32 bits</td>
+<td>Executed from address 0 to 255. The SH-2 writes it through the
+program RAM data port, or a DSP DMA writes it (SCU User's Manual 2.3,
+4.4).</td>
+</tr>
+<tr class="even">
+<td>Data RAM 0 to 3</td>
+<td>4 banks of 64 words of 32 bits</td>
+<td>Addressed by CT0 to CT3. The SH-2 reads and writes them through the
+data RAM ports while the DSP is stopped (SCU User's Manual 2.3,
+3.3).</td>
+</tr>
+<tr class="odd">
+<td>External memory</td>
+<td>Work RAM and other D0-bus space</td>
+<td>Reached only by the DMA instruction, through RA0 (reads) and WA0
+(writes).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="registers">Registers</h3>
+<table>
+<thead>
+<tr class="header">
+<th>Register</th>
+<th>Width</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>PC</td>
+<td>8 bits</td>
+<td>Program counter.</td>
+</tr>
+<tr class="even">
+<td>TOP</td>
+<td>8 bits</td>
+<td>Loop and return address for BTM.</td>
+</tr>
+<tr class="odd">
+<td>LOP</td>
+<td>12 bits</td>
+<td>Loop counter for BTM and LPS.</td>
+</tr>
+<tr class="even">
+<td>CT0 to CT3</td>
+<td>6 bits each</td>
+<td>Address inside data RAM bank 0 to 3. An <code>mcN</code> operand
+uses CTN and then adds 1.</td>
+</tr>
+<tr class="odd">
+<td>RX, RY</td>
+<td>32 bits each</td>
+<td>Multiplier inputs. RX loads from the X bus, RY from the Y bus.</td>
+</tr>
+<tr class="even">
+<td>P (PH:PL)</td>
+<td>48 bits</td>
+<td>Product register: PH is the upper 16 bits, PL the lower 32. Also ALU
+input B.</td>
+</tr>
+<tr class="odd">
+<td>A (ACH:ACL)</td>
+<td>48 bits</td>
+<td>Accumulator: ACH is the upper 16 bits, ACL the lower 32. Also ALU
+input A.</td>
+</tr>
+<tr class="even">
+<td>ALU</td>
+<td>48 bits</td>
+<td>The ALU output of the current word. <code>mov alu,a</code> copies it
+into A; <code>all</code> and <code>alh</code> read A.</td>
+</tr>
+<tr class="odd">
+<td>RA0</td>
+<td>32 bits</td>
+<td>External read address for DMA, in 4-byte units.</td>
+</tr>
+<tr class="even">
+<td>WA0</td>
+<td>32 bits</td>
+<td>External write address for DMA, in 4-byte units.</td>
+</tr>
+<tr class="odd">
+<td>Flags</td>
+<td>S, Z, C, V, T0</td>
+<td>Sign, zero, carry, overflow, and T0 ("DMA in progress").</td>
+</tr>
+</tbody>
+</table>
+<p>The register list follows SCU User's Manual 4.1. RA0 and WA0 count
+32-bit words, so an SH-2 byte address must be shifted right 2 bits
+before it goes into either register (SCU User's Manual 4.1).</p>
+<h3 id="arithmetic-units">Arithmetic units</h3>
+<p>The multiplier takes RX times RY, 32 bits by 32 bits, and keeps the
+low 48 bits of the 64-bit product (SCU User's Manual 4.1). The simulator
+treats both inputs as signed; whether the upper 16 bits match a signed
+multiply on hardware is unverified.</p>
+<p>The ALU does 32-bit logic, add, subtract and shift operations on ACL
+and PL, and one 48-bit add, AD2, on A and P (SCU User's Manual 4.1,
+4.5).</p>
+<h3 id="buses">Buses</h3>
+<p>The X bus feeds RX and P from data RAM. The Y bus feeds RY and A from
+data RAM. The D1 bus moves a short immediate or a data RAM word or the
+accumulator into a register or data RAM. The D0 bus connects the DSP's
+DMA channel to the rest of the Saturn. The SCU User's Manual 4.1 gives
+the X and Y buses a 14 MHz clock and the D0 bus 28 MHz.</p>
+<h3 id="control-ports-on-the-main-cpu-side">Control ports on the main
+CPU side</h3>
+<p>The SH-2 controls the DSP through four 32-bit ports (SCU User's
+Manual 1.3, 3.3):</p>
+<table>
+<thead>
+<tr class="header">
+<th>Address</th>
+<th>Port</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>0x25FE0080</code></td>
+<td>Program control port</td>
+<td>Start, stop, single step, set PC, read flags.</td>
+</tr>
+<tr class="even">
+<td><code>0x25FE0084</code></td>
+<td>Program RAM data port</td>
+<td>Write-only. Each write stores one program word and advances the
+program RAM address.</td>
+</tr>
+<tr class="odd">
+<td><code>0x25FE0088</code></td>
+<td>Data RAM address port</td>
+<td>Bits 7 to 6 pick the bank, bits 5 to 0 the word.</td>
+</tr>
+<tr class="even">
+<td><code>0x25FE008C</code></td>
+<td>Data RAM data port</td>
+<td>Each access reads or writes one data RAM word and advances the
+address.</td>
+</tr>
+</tbody>
+</table>
+<p>Bits of the program control port, as SCU User's Manual 3.3 lists
+them:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Bit</th>
+<th>Name</th>
+<th>Direction</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>26</td>
+<td>PR</td>
+<td>Write</td>
+<td>Resumes a paused program.</td>
+</tr>
+<tr class="even">
+<td>25</td>
+<td>EP</td>
+<td>Write</td>
+<td>Pauses a running program.</td>
+</tr>
+<tr class="odd">
+<td>23</td>
+<td>T0</td>
+<td>Read</td>
+<td>1 while a DSP DMA runs.</td>
+</tr>
+<tr class="even">
+<td>22</td>
+<td>S</td>
+<td>Read</td>
+<td>Sign flag.</td>
+</tr>
+<tr class="odd">
+<td>21</td>
+<td>Z</td>
+<td>Read</td>
+<td>Zero flag.</td>
+</tr>
+<tr class="even">
+<td>20</td>
+<td>C</td>
+<td>Read</td>
+<td>Carry flag.</td>
+</tr>
+<tr class="odd">
+<td>19</td>
+<td>V</td>
+<td>Read</td>
+<td>Overflow flag; reading the port clears it.</td>
+</tr>
+<tr class="even">
+<td>18</td>
+<td>E</td>
+<td>Read</td>
+<td>Set by ENDI; reading the port clears it.</td>
+</tr>
+<tr class="odd">
+<td>17</td>
+<td>ES</td>
+<td>Write</td>
+<td>Runs one step while the program is stopped.</td>
+</tr>
+<tr class="even">
+<td>16</td>
+<td>EX</td>
+<td>Read and write</td>
+<td>Write 1 to start, 0 to stop; reads 1 while running.</td>
+</tr>
+<tr class="odd">
+<td>15</td>
+<td>LE</td>
+<td>Write</td>
+<td>Loads bits 7 to 0 into PC. Ignored while running.</td>
+</tr>
+<tr class="even">
+<td>7 to 0</td>
+<td>P7 to P0</td>
+<td>Read and write</td>
+<td>Program RAM address: start address on write, stop address on
+read.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="getting-started">Getting started</h2>
+<h3 id="build-and-run-srldspc">Build and run srldspc</h3>
+<p><code>modules_extra/srldsp/tool/srldspc.sh</code> builds
+<code>srldspc</code> on first use with the host <code>g++</code> (C++20)
+and <code>gcc</code>, then runs it. The build goes to
+<code>$SRLDSPC_CACHE</code>, or <code>${TMPDIR:-/tmp}/srldspc</code>
+when that variable is unset, never into the source tree.</p>
+<pre><code>cd modules_extra/srldsp/tool
+./srldspc.sh check  prog.udsp                 # assemble and check
+./srldspc.sh build  prog.udsp -o build/       # prog.bin, prog.lst, prog.udsp.h
+./srldspc.sh run    prog.udsp [run options]   # simulate
+./srldspc.sh disasm prog.bin [-o prog.asm]    # words back to source
+./srldspc.sh report prog.udsp                 # word count by instruction kind</code></pre>
+<p>The file extension picks the SCU dialect: <code>.udsp</code> and
+<code>.asm</code> files go to the SCU tools, and <code>disasm</code>
+takes a <code>.bin</code> file of big-endian words. <code>srldspc</code>
+passes a plain <code>.asm</code> file to the assembler unchanged, so
+existing scu-dsp-asm sources such as <code>winder.asm</code> work as
+they are.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Option</th>
+<th>Commands</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>-D NAME=VALUE</code></td>
+<td>all</td>
+<td>Overrides <code>const NAME</code>.</td>
+</tr>
+<tr class="even">
+<td><code>-q</code></td>
+<td>all</td>
+<td>Hides warnings.</td>
+</tr>
+<tr class="odd">
+<td><code>-o DIR</code> or <code>-o FILE</code></td>
+<td>build, disasm</td>
+<td>Output directory for <code>build</code>, output file for
+<code>disasm</code>.</td>
+</tr>
+<tr class="even">
+<td><code>--mem BASE[:BYTES]</code></td>
+<td>run</td>
+<td>Simulated memory. Default <code>0x06000000:0x100000</code>, 1 MiB of
+high work RAM.</td>
+</tr>
+<tr class="odd">
+<td><code>--load ADDR:FILE</code></td>
+<td>run</td>
+<td>Copies a file into simulated memory before the run.</td>
+</tr>
+<tr class="even">
+<td><code>--dump ADDR:BYTES:FILE</code></td>
+<td>run</td>
+<td>Writes simulated memory to a file after the run.</td>
+</tr>
+<tr class="odd">
+<td><code>--ram BANK:START:COUNT</code></td>
+<td>run</td>
+<td>Prints data RAM words after the run.</td>
+</tr>
+<tr class="even">
+<td><code>--max N</code></td>
+<td>run</td>
+<td>Stops after N executed words. Default 10,000,000.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="a-first-program">A first program</h3>
+<p>This program stores two constants in data RAM 0, adds them, and
+writes the sum to data RAM 1:</p>
+<pre><code>// Adds two constants and leaves the sum in RAM1[0].
+const A_VALUE = 1200;
+const B_VALUE = 34;
+asm {
+        mov 0,ct0
+        mvi A_VALUE,mc0         ; RAM0[0] = 1200, CT0 = 1
+        mvi B_VALUE,mc0         ; RAM0[1] = 34, CT0 = 2
+        mov 0,ct0
+        mov mc0,a               ; ACL = 1200
+        mov mc0,p               ; PL = 34
+        add  mov alu,a          ; A = ACL + PL
+        mov 0,ct1
+        mov all,mc1             ; RAM1[0] = 1234
+        end
+}</code></pre>
+<p>Save it as <code>first.udsp</code>, then check and simulate it:</p>
+<pre><code>$ ./srldspc.sh check first.udsp
+first.udsp: ok, 10 of 256 words
+$ ./srldspc.sh run first.udsp --ram 1:0:1
+first.udsp: 10 instructions, 0 DMA words, ended with END
+ram1[0] = 1234 (0x000004d2)
+$ ./srldspc.sh run first.udsp -D B_VALUE=66 --ram 1:0:1
+first.udsp: 10 instructions, 0 DMA words, ended with END
+ram1[0] = 1266 (0x000004f2)</code></pre>
+<p>The <code>run</code> count is one per executed word. It includes
+delay slots and repeated words and does not include DMA time.</p>
+<h3 id="build-outputs">Build outputs</h3>
+<p><code>build</code> writes three files. <code>first.bin</code> holds
+the words, big-endian, as the SH-2 sees them. <code>first.lst</code>
+lists the word index, hex word, disassembly and source line of each
+word. <code>first.udsp.h</code> defines <code>SRLDSP_FIRST_WORDS</code>,
+one <code>FIRST_&lt;NAME&gt;</code> per <code>const</code> as a
+<code>long long</code> literal, the words in
+<code>SRLDSP_FIRST_CODE[]</code>, and <code>SRLDSP_FIRST</code>, a
+<code>SrlDspImage</code> with target <code>SRLDSP_TARGET_SCU</code> for
+<code>SrlDsp::Scu::Run</code>. The prefix is the file name in upper
+case, with characters other than letters and digits changed to
+<code>_</code>.</p>
+<h3 id="load-it-from-the-saturn-side">Load it from the Saturn side</h3>
+<p>Include <code>first.udsp.h</code> after <code>&lt;srl.hpp&gt;</code>
+and <code>&lt;srldsp/srldsp_scu.hpp&gt;</code>, then call
+<code>SrlDsp::Scu::Run(SRLDSP_FIRST)</code>. It loads the program,
+starts it at word 0 and waits for END. <a
+href="#saturn-integration">Saturn integration</a> covers buffers and
+address patches.</p>
+<h2 id="assembly-language-reference">Assembly language reference</h2>
+<h3 id="file-layout">File layout</h3>
+<p>A <code>.udsp</code> file contains <code>const</code> statements and
+<code>asm { }</code> blocks, in any order, with <code>//</code> comments
+between them. Every other statement is refused with "unknown statement".
+A file needs at least one <code>asm</code> block. Several
+<code>asm</code> blocks are joined in file order into one program.</p>
+<p>The front end rewrites each <code>const</code> line as an assignment
+for the assembler and copies the <code>asm</code> blocks out verbatim,
+keeping line numbers, so assembler errors point at the
+<code>.udsp</code> line.</p>
+<h4 id="directive-const">DIRECTIVE: const</h4>
+<p><strong>Syntax:</strong> <code>const NAME = expression;</code></p>
+<p><strong>Description:</strong> Defines an integer constant. The
+expression accepts <code>+ - * / % &lt;&lt; &gt;&gt; &amp; | ^ ~</code>,
+parentheses, decimal, <code>0x</code> hex, <code>0b</code> binary,
+<code>$</code> hex, and the names of earlier constants and
+<code>-D</code> values. The constant is visible inside every
+<code>asm</code> block and appears in the generated header as
+<code>#define PREFIX_NAME</code>.</p>
+<p><strong>Note:</strong> The name must not be an assembler keyword.
+<code>const X = 1;</code> and <code>const C = 1;</code> fail with "it is
+not legal to assign a value to a keyword", because <code>x</code> is a
+bus operand and <code>c</code> a condition code. The full keyword list
+is in <a href="#appendix-a-opcode-table">Appendix A</a>.</p>
+<blockquote>
+<p><strong>Note:</strong> Precedence differs between <code>const</code>
+expressions and expressions inside <code>asm</code>.
+<code>const K = 1+2&lt;&lt;3;</code> gives 24 (C-like order), and
+<code>mvi 1+2&lt;&lt;3,rx</code> gives 17 because scu-dsp-asm binds
+<code>&lt;&lt;</code> tighter than <code>+</code>
+(<code>grammar.txt</code>). The SEGA assembler manual (ST-240-A section
+3) uses the C-like order. Use parentheses in <code>asm</code>
+blocks.</p>
+</blockquote>
+<h4 id="directive-asm">DIRECTIVE: asm</h4>
+<p><strong>Syntax:</strong> <code>asm { source }</code></p>
+<p><strong>Description:</strong> Holds scu-dsp-asm source. Inside the
+block, <code>;</code> starts a comment that runs to the end of the line,
+and braces inside comments are ignored. <code>//</code> comments are not
+allowed inside the block.</p>
+<h4 id="directive-labels">DIRECTIVE: labels</h4>
+<p><strong>Syntax:</strong> <code>NAME:</code> at the start of a line,
+alone or before an instruction.</p>
+<p><strong>Description:</strong> Gives the address of the next word.
+Labels work as jump targets and as immediates, as in
+<code>mov LOOP,top</code>.</p>
+<blockquote>
+<p><strong>Note:</strong> In this toolchain, labels and constant names
+are case-sensitive: <code>LOOP:</code> does not match
+<code>jmp loop</code>. Keywords are not case-sensitive. SEGA's assembler
+treats labels as case-insensitive (ST-240-A section 3); the repo code is
+what applies here.</p>
+</blockquote>
+<h4 id="directive-assignment-inside-asm">DIRECTIVE: assignment inside
+asm</h4>
+<p><strong>Syntax:</strong> <code>NAME = expression</code> or
+<code>NAME equ expression</code></p>
+<p><strong>Description:</strong> Defines an assembler symbol inside an
+<code>asm</code> block, as the udiv and winder sources do. These symbols
+are not exported to the header and <code>-D</code> does not override
+them.</p>
+<blockquote>
+<p><strong>Note:</strong> SEGA's assembler also has <code>ORG</code>,
+<code>ENDS</code>, <code>IF</code>, <code>IFDEF</code>,
+<code>ELSE</code>, <code>ENDIF</code> and <code>$</code> for the current
+address (ST-240-A section 4 and its addendum). scu-dsp-asm refuses
+<code>org</code> and does not support the others. Programs always start
+at word 0.</p>
+</blockquote>
+<h4 id="numbers-and-immediates">Numbers and immediates</h4>
+<p>Inside <code>asm</code>, numbers are decimal, <code>$</code> or
+<code>0x</code> hex, and <code>%</code> or <code>0b</code> binary. A
+leading <code>#</code> and a trailing <code>:</code> on an immediate are
+ignored, so <code>mvi #3:,rx</code> is the same as <code>mvi 3,rx</code>
+(scu-dsp-asm <code>README.rst</code>).</p>
+<h4 id="the--d-option">The -D option</h4>
+<p><code>-D NAME=VALUE</code> replaces the value of
+<code>const NAME</code> and makes <code>NAME</code> usable in later
+<code>const</code> expressions. It does not create an assembler symbol
+by itself: with no <code>const NAME</code> in the file,
+<code>mvi NAME,rx</code> fails with "undefined identifier". The value is
+read as a floating-point number and truncated to an integer.</p>
+<h3 id="diagnostics">Diagnostics</h3>
+<p>Messages have the form <code>file:line:col: error: text</code> or
+<code>file:line:col: warning: text</code>. A run with errors exits with
+status 1 and doesn't write any output files. <a
+href="#appendix-c-checker-errors-and-warnings">Appendix C</a> lists
+every message.</p>
+<h2 id="instruction-reference">Instruction reference</h2>
+<p>The top bits of a word select its class:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Bits 31 to 27</th>
+<th>Class</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>00xxx</code></td>
+<td>Operation (ALU, X bus, Y bus, D1 bus)</td>
+</tr>
+<tr class="even">
+<td><code>10xxx</code></td>
+<td>MVI, load immediate</td>
+</tr>
+<tr class="odd">
+<td><code>1100x</code></td>
+<td>DMA</td>
+</tr>
+<tr class="even">
+<td><code>1101x</code></td>
+<td>JMP</td>
+</tr>
+<tr class="odd">
+<td><code>11100</code></td>
+<td>BTM</td>
+</tr>
+<tr class="even">
+<td><code>11101</code></td>
+<td>LPS</td>
+</tr>
+<tr class="odd">
+<td><code>11110</code></td>
+<td>END</td>
+</tr>
+<tr class="even">
+<td><code>11111</code></td>
+<td>ENDI</td>
+</tr>
+</tbody>
+</table>
+<p>Class <code>01</code> is invalid. The checker refuses any word that
+the disassembler cannot name.</p>
+<h3 id="operation-words">Operation words</h3>
+<p>An operation word has four independent fields: ALU in bits 29 to 26,
+X bus in bits 25 to 20, Y bus in bits 19 to 14, and D1 bus in bits 13 to
+0 (SCU User's Manual 4.5). The ALU and D1 fields take one operation
+each. The X field takes one RX load and one P operation, and the Y field
+one RY load and one A operation. Write them on one line, in any order,
+separated by spaces. The assembler reports "conflict" when two
+operations claim the same field, as in <code>add sub</code> or
+<code>mov m0,x mov m1,x</code>.</p>
+<p>Each field reads the registers as they were before the word. The one
+exception is <code>mov alu,a</code>, which copies the ALU result of the
+same word. A word with no operations is <code>nop</code>.</p>
+<h4 id="instruction-nop">INSTRUCTION: NOP</h4>
+<p><strong>Syntax:</strong> <code>nop</code></p>
+<p><strong>Encoding:</strong> <code>0x00000000</code>. Inside an
+operation word, <code>nop</code> doesn't set any field.</p>
+<p><strong>Description:</strong> Does nothing for one word. The
+assembler accepts any number of <code>nop</code> mnemonics on a line and
+ignores them, so <code>nop nop mov mul,p</code> is just
+<code>mov mul,p</code>.</p>
+<p><strong>Flags:</strong> Unchanged.</p>
+<h4 id="instruction-and-or-xor">INSTRUCTION: AND, OR, XOR</h4>
+<p><strong>Syntax:</strong> <code>and</code>, <code>or</code>,
+<code>xor</code></p>
+<p><strong>Encoding:</strong> ALU field (bits 29 to 26)
+<code>0001</code>, <code>0010</code>, <code>0011</code>.</p>
+<p><strong>Operation:</strong> ALU = ACL AND PL, ACL OR PL, ACL XOR
+PL.</p>
+<p><strong>Flags:</strong> S from bit 31 of the result, Z if the 32-bit
+result is 0, C cleared (SCU User's Manual 4.5).</p>
+<h4 id="instruction-add">INSTRUCTION: ADD</h4>
+<p><strong>Syntax:</strong> <code>add</code></p>
+<p><strong>Encoding:</strong> ALU field <code>0100</code>.</p>
+<p><strong>Operation:</strong> ALU = ACL + PL, 32 bits.</p>
+<p><strong>Flags:</strong> S, Z from the 32-bit result. C is the carry
+out of bit 31.</p>
+<blockquote>
+<p><strong>Note:</strong> SCU User's Manual 4.5 also lists a V
+(overflow) flag for ADD, SUB and AD2. The simulator does not model
+V.</p>
+</blockquote>
+<h4 id="instruction-sub">INSTRUCTION: SUB</h4>
+<p><strong>Syntax:</strong> <code>sub</code></p>
+<p><strong>Encoding:</strong> ALU field <code>0101</code>.</p>
+<p><strong>Operation:</strong> ALU = ACL - PL, 32 bits.</p>
+<p><strong>Flags:</strong> S, Z from the result. In the simulator, C is
+set when ACL is less than PL as unsigned numbers (a borrow). SCU User's
+Manual 4.5 only says "carry"; the borrow reading is unverified.</p>
+<h4 id="instruction-ad2">INSTRUCTION: AD2</h4>
+<p><strong>Syntax:</strong> <code>ad2</code></p>
+<p><strong>Encoding:</strong> ALU field <code>0110</code>.</p>
+<p><strong>Operation:</strong> ALU = A + P, 48 bits.</p>
+<p><strong>Flags:</strong> S, Z and C from the 48-bit result.</p>
+<h4 id="instruction-sr">INSTRUCTION: SR</h4>
+<p><strong>Syntax:</strong> <code>sr</code></p>
+<p><strong>Encoding:</strong> ALU field <code>1000</code>.</p>
+<p><strong>Operation:</strong> Shifts ACL right 1 bit. Bit 31 keeps its
+value (arithmetic shift). C gets the old bit 0.</p>
+<p><strong>Flags:</strong> S, Z from the result, C as above.</p>
+<h4 id="instruction-rr">INSTRUCTION: RR</h4>
+<p><strong>Syntax:</strong> <code>rr</code></p>
+<p><strong>Encoding:</strong> ALU field <code>1001</code>.</p>
+<p><strong>Operation:</strong> Rotates ACL right 1 bit. C gets the old
+bit 0.</p>
+<h4 id="instruction-sl">INSTRUCTION: SL</h4>
+<p><strong>Syntax:</strong> <code>sl</code></p>
+<p><strong>Encoding:</strong> ALU field <code>1010</code>.</p>
+<p><strong>Operation:</strong> Shifts ACL left 1 bit, bit 0 becomes 0. C
+gets the old bit 31.</p>
+<h4 id="instruction-rl">INSTRUCTION: RL</h4>
+<p><strong>Syntax:</strong> <code>rl</code></p>
+<p><strong>Encoding:</strong> ALU field <code>1011</code>.</p>
+<p><strong>Operation:</strong> Rotates ACL left 1 bit. C gets the old
+bit 31.</p>
+<h4 id="instruction-rl8">INSTRUCTION: RL8</h4>
+<p><strong>Syntax:</strong> <code>rl8</code></p>
+<p><strong>Encoding:</strong> ALU field <code>1111</code>.</p>
+<p><strong>Operation:</strong> Rotates ACL left 8 bits. C gets the old
+bit 24.</p>
+<blockquote>
+<p><strong>Note:</strong> For the 32-bit operations, the simulator keeps
+ACH in the upper 16 bits of the ALU result, so <code>mov alu,a</code>
+leaves ACH unchanged. The real state of ACH after a 32-bit operation is
+unverified (<code>docs/scu-sim.md</code>, "Not covered").</p>
+</blockquote>
+<h4 id="instruction-mov-sx">INSTRUCTION: MOV s,X</h4>
+<p><strong>Syntax:</strong> <code>mov s,x</code> with s one of
+<code>m0</code>-<code>m3</code>, <code>mc0</code>-<code>mc3</code></p>
+<p><strong>Encoding:</strong> Bit 25 = 1; X source in bits 22 to 20 (bit
+22 = increment, bits 21 to 20 = bank).</p>
+<p><strong>Operation:</strong> RX = RAM[bank][CT]. With
+<code>mcN</code>, CTN increases by 1.</p>
+<h4 id="instruction-mov-mulp">INSTRUCTION: MOV MUL,P</h4>
+<p><strong>Syntax:</strong> <code>mov mul,p</code></p>
+<p><strong>Encoding:</strong> Bits 24 to 23 = <code>10</code>.</p>
+<p><strong>Operation:</strong> P = RX times RY, low 48 bits, using RX
+and RY as they were before this word.</p>
+<h4 id="instruction-mov-sp">INSTRUCTION: MOV s,P</h4>
+<p><strong>Syntax:</strong> <code>mov s,p</code></p>
+<p><strong>Encoding:</strong> Bits 24 to 23 = <code>11</code>; source in
+bits 22 to 20.</p>
+<p><strong>Operation:</strong> PL = RAM word; PH gets the sign extension
+(SCU User's Manual 4.5).</p>
+<blockquote>
+<p><strong>Note:</strong> <code>mov s,x</code> and <code>mov s,p</code>
+share one source field. <code>mov mc0,x mov mc1,p</code> assembles
+without an error into <code>mov mc1,x mov mc1,p</code>: the two source
+codes are ORed. The checker does not catch this. Use the same source for
+both, or split the word.</p>
+</blockquote>
+<h4 id="instruction-mov-sy">INSTRUCTION: MOV s,Y</h4>
+<p><strong>Syntax:</strong> <code>mov s,y</code></p>
+<p><strong>Encoding:</strong> Bit 19 = 1; Y source in bits 16 to 14.</p>
+<p><strong>Operation:</strong> RY = RAM word.</p>
+<h4 id="instruction-clr-a">INSTRUCTION: CLR A</h4>
+<p><strong>Syntax:</strong> <code>clr a</code></p>
+<p><strong>Encoding:</strong> Bits 18 to 17 = <code>01</code>.</p>
+<p><strong>Operation:</strong> A = 0, all 48 bits.</p>
+<h4 id="instruction-mov-alua">INSTRUCTION: MOV ALU,A</h4>
+<p><strong>Syntax:</strong> <code>mov alu,a</code></p>
+<p><strong>Encoding:</strong> Bits 18 to 17 = <code>10</code>.</p>
+<p><strong>Operation:</strong> A = the ALU output of this same word.
+With no ALU operation in the word, the simulator copies the ALU output
+of the last word that had one.</p>
+<h4 id="instruction-mov-sa">INSTRUCTION: MOV s,A</h4>
+<p><strong>Syntax:</strong> <code>mov s,a</code></p>
+<p><strong>Encoding:</strong> Bits 18 to 17 = <code>11</code>; source in
+bits 16 to 14.</p>
+<p><strong>Operation:</strong> ACL = RAM word; ACH gets the sign
+extension (SCU User's Manual 4.5).</p>
+<blockquote>
+<p><strong>Note:</strong> <code>mov s,y</code> and <code>mov s,a</code>
+share one source field, with the same silent OR as the X bus.</p>
+</blockquote>
+<h4 id="instruction-mov-immd">INSTRUCTION: MOV imm,d</h4>
+<p><strong>Syntax:</strong> <code>mov imm,d</code> with d one of
+<code>mc0</code>-<code>mc3</code>, <code>rx</code>, <code>pl</code>,
+<code>ra0</code>, <code>wa0</code>, <code>lop</code>, <code>top</code>,
+<code>ct0</code>-<code>ct3</code></p>
+<p><strong>Encoding:</strong> Bits 13 to 12 = <code>01</code>;
+destination in bits 11 to 8; immediate in bits 7 to 0.</p>
+<p><strong>Operation:</strong> d = the 8-bit immediate, sign-extended
+(SCU User's Manual 4.5 calls it signed 8-bit data). A write to
+<code>mcN</code> stores at CTN and then adds 1 to CTN. A write to CTN
+replaces any increment of CTN in the same word.</p>
+<blockquote>
+<p><strong>Note:</strong> The assembler accepts 0 to 255 and stores the
+low 8 bits, so <code>mov 200,lop</code> sets LOP to 0xFC8 (4040) in the
+simulator, and the loop runs 4041 times. Values from 128 to 255 are
+negative to the DSP. Use <code>mvi</code> for counts above 127. A
+negative immediate below -128 wraps without an error:
+<code>mov -200,rx</code> assembles as <code>mov 56,rx</code>.</p>
+</blockquote>
+<h4 id="instruction-mov-sd">INSTRUCTION: MOV s,d</h4>
+<p><strong>Syntax:</strong> <code>mov s,d</code> with s one of
+<code>m0</code>-<code>m3</code>, <code>mc0</code>-<code>mc3</code>,
+<code>all</code>, <code>alh</code>, and d as for
+<code>mov imm,d</code></p>
+<p><strong>Encoding:</strong> Bits 13 to 12 = <code>11</code>;
+destination in bits 11 to 8; source in bits 3 to 0 (<a
+href="#appendix-b-bit-field-table">Appendix B</a>).</p>
+<p><strong>Operation:</strong> d = source. <code>all</code> is ACL, the
+low 32 bits of A. <code>alh</code> is the upper 16 bits of A; the
+simulator sign-extends them to 32 bits (unverified). Both read A as it
+was before the word.</p>
+<p><strong>Example:</strong> <code>mov mc0,mc1</code> copies one word
+from bank 0 to bank 1 and advances both counters.</p>
+<h3 id="load-immediate">Load immediate</h3>
+<h4 id="instruction-mvi">INSTRUCTION: MVI</h4>
+<p><strong>Syntax:</strong> <code>mvi imm,d</code> with d one of
+<code>mc0</code>-<code>mc3</code>, <code>rx</code>, <code>pl</code>,
+<code>ra0</code>, <code>wa0</code>, <code>lop</code>,
+<code>pc</code></p>
+<p><strong>Encoding:</strong> Bits 31 to 30 = <code>10</code>;
+destination in bits 29 to 26 (<a
+href="#appendix-b-bit-field-table">Appendix B</a>); bit 25 = 0;
+immediate in bits 24 to 0.</p>
+<p><strong>Description:</strong> Loads a 25-bit immediate, sign-extended
+to 32 bits (SCU User's Manual 4.5). <code>mvi imm,pc</code> is a jump:
+the next word runs as a delay slot, and TOP is set to the address of
+that delay slot, which is what makes subroutine calls work (SCU User's
+Manual 4.4, 4.5).</p>
+<p><strong>Flags:</strong> Unchanged.</p>
+<blockquote>
+<p><strong>Note:</strong> The assembler accepts 0 to 33,554,431 and
+negative values. The DSP sees bit 24 as the sign, so positive values
+above 16,777,215 turn negative: <code>mvi 33554431,pl</code> loads -1.
+MVI cannot load <code>ct0</code>-<code>ct3</code> or <code>top</code>;
+use <code>mov</code>.</p>
+</blockquote>
+<h4 id="instruction-mvi-conditional">INSTRUCTION: MVI (conditional)</h4>
+<p><strong>Syntax:</strong> <code>mvi imm,d,cond</code></p>
+<p><strong>Encoding:</strong> Bit 25 = 1; condition in bits 24 to 19;
+immediate in bits 18 to 0, sign-extended.</p>
+<p><strong>Description:</strong> Loads the immediate only if the
+condition holds. With <code>pc</code> as the destination it is a
+conditional call or jump.</p>
+<p><strong>Example:</strong> <code>mvi 0,mc0,s</code> stores 0 only when
+the last ALU result was negative. See <a
+href="#branches-and-conditional-loads">Branches and conditional
+loads</a>.</p>
+<h3 id="condition-codes">Condition codes</h3>
+<p>The condition field is 6 bits: bit 24 selects the sense, bits 22 to
+19 select the flags T0, C, S, Z. In the simulator the condition holds
+when "any selected flag is set" equals bit 24.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Code</th>
+<th>Bits 24 to 19</th>
+<th>Holds when</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>z</code></td>
+<td><code>100001</code></td>
+<td>Z = 1</td>
+</tr>
+<tr class="even">
+<td><code>nz</code></td>
+<td><code>000001</code></td>
+<td>Z = 0</td>
+</tr>
+<tr class="odd">
+<td><code>s</code></td>
+<td><code>100010</code></td>
+<td>S = 1</td>
+</tr>
+<tr class="even">
+<td><code>ns</code></td>
+<td><code>000010</code></td>
+<td>S = 0</td>
+</tr>
+<tr class="odd">
+<td><code>c</code></td>
+<td><code>100100</code></td>
+<td>C = 1</td>
+</tr>
+<tr class="even">
+<td><code>nc</code></td>
+<td><code>000100</code></td>
+<td>C = 0</td>
+</tr>
+<tr class="odd">
+<td><code>t0</code></td>
+<td><code>101000</code></td>
+<td>T0 = 1 (DMA running)</td>
+</tr>
+<tr class="even">
+<td><code>nt0</code></td>
+<td><code>001000</code></td>
+<td>T0 = 0</td>
+</tr>
+<tr class="odd">
+<td><code>zs</code></td>
+<td><code>100011</code></td>
+<td>Z = 1 or S = 1</td>
+</tr>
+<tr class="even">
+<td><code>nzs</code></td>
+<td><code>000011</code></td>
+<td>Z = 0 and S = 0</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Note:</strong> SCU User's Manual 4.2 describes JMP NZS as
+taken when either flag is 0, and MVI NZS as taken when both are 0. The
+simulator uses "both are 0" for both, which matches the encoding.</p>
+</blockquote>
+<h3 id="dma">DMA</h3>
+<h4 id="instruction-dma-dmah">INSTRUCTION: DMA, DMAH</h4>
+<p><strong>Syntax:</strong></p>
+<pre><code>dma[add]  d0,ram,count       ; external memory to data or program RAM
+dma[add]  ram,d0,count       ; data RAM to external memory
+dmah[add] d0,ram,count       ; the same, with RA0 or WA0 held
+dmah[add] ram,d0,count</code></pre>
+<p><code>add</code> is one of <code>0 1 2 4 8 16 32 64</code>;
+<code>ram</code> is <code>mc0</code>-<code>mc3</code>, or
+<code>prg</code> as a destination; <code>count</code> is an immediate
+from 0 to 255, or a RAM operand <code>m0</code>-<code>m3</code> or
+<code>mc0</code>-<code>mc3</code>.</p>
+<p><strong>Encoding:</strong> Bits 31 to 28 = <code>1100</code>; add
+code in bits 17 to 15; bit 14 = hold; bit 13 = count from RAM; bit 12 =
+direction (0: D0 to RAM, 1: RAM to D0); RAM in bits 10 to 8; count in
+bits 7 to 0, or a RAM operand in bits 2 to 0. Field values are in <a
+href="#appendix-b-bit-field-table">Appendix B</a>.</p>
+<p><strong>Description:</strong> Moves <code>count</code> 32-bit words
+between external memory at RA0 (reads) or WA0 (writes) and the data RAM
+bank at CTN. CTN advances once per word. Without <code>h</code>, RA0 or
+WA0 advances when the transfer ends; with <code>h</code>, it keeps its
+starting value. The DMA runs in parallel with the program and sets T0
+until it ends (SCU User's Manual 4.3).</p>
+<p><strong>Flags:</strong> T0 is 1 while the transfer runs.</p>
+<blockquote>
+<p><strong>Note:</strong> <code>dma</code> and <code>dmah</code> without
+an add number assemble as <code>dma2</code> and <code>dmah2</code>. SCU
+User's Manual 4.5 says the default is 1; scu-dsp-asm follows
+<code>dspasm.exe</code> instead (<code>README.rst</code>). The repo code
+is what this toolchain does.</p>
+</blockquote>
+<blockquote>
+<p><strong>Note:</strong> The data RAM operand must be written
+<code>mcN</code>. <code>dma d0,m0,4</code> is refused, though SEGA's
+assembler accepts it and SCU User's Manual 4.5 lists M0-M3
+(<code>README.rst</code>).</p>
+</blockquote>
+<blockquote>
+<p><strong>Note:</strong> Add codes are disputed. The simulator steps
+the external address 0 words for code 0, 1 word for codes 1 and 2, and
+2^(code-2) words for codes 3 to 7, with a note for any code other than 0
+or 2; only 0 and 2 are validated. <code>README.rst</code> gives a
+different, direction-dependent table, and SCU User's Manual 4.5 shows a
+one-bit add field for DMAH from D0. Use code 2 (<code>dma</code>,
+<code>dmah</code>) for consecutive words and <code>dma0</code> for a
+fixed address.</p>
+</blockquote>
+<h4 id="instruction-dma-to-program-ram">INSTRUCTION: DMA to program
+RAM</h4>
+<p><strong>Syntax:</strong> <code>dma d0,prg,count</code></p>
+<p><strong>Description:</strong> Loads program words from external
+memory. SCU User's Manual 4.4 shows it followed by
+<code>mvi imm,pc</code> to start the new code. The simulator stops with
+"DMA into program RAM is not supported by the simulator".</p>
+<h3 id="jumps-loops-and-end">Jumps, loops and end</h3>
+<h4 id="instruction-jmp">INSTRUCTION: JMP</h4>
+<p><strong>Syntax:</strong> <code>jmp target</code> or
+<code>jmp cond,target</code></p>
+<p><strong>Encoding:</strong> Bits 31 to 28 = <code>1101</code>; bit 25
+= conditional; condition in bits 24 to 19; target in bits 7 to 0.</p>
+<p><strong>Description:</strong> Jumps to <code>target</code> after one
+delay slot: the word after the JMP always runs, whether or not the jump
+is taken (SCU User's Manual 4.3).</p>
+<p><strong>Flags:</strong> Unchanged.</p>
+<blockquote>
+<p><strong>Note:</strong> The assembler accepts targets above 255 and
+writes the extra bits into the reserved field, and the checker reads
+only bits 7 to 0. <code>jmp 258</code> passes the checker as
+<code>jmp 2</code>. Keep targets to labels.</p>
+</blockquote>
+<blockquote>
+<p><strong>Note:</strong> In the simulator, JMP leaves TOP unchanged.
+SCU User's Manual 4.1 says jumps and subroutine execution store an
+address in TOP; for JMP this is unverified.</p>
+</blockquote>
+<h4 id="instruction-btm">INSTRUCTION: BTM</h4>
+<p><strong>Syntax:</strong> <code>btm</code></p>
+<p><strong>Encoding:</strong> <code>0xE0000000</code>.</p>
+<p><strong>Description:</strong> If LOP is not 0, decrements LOP and
+jumps to TOP after a delay slot. If LOP is 0, does nothing. A loop body
+that ends in BTM runs LOP+1 times. BTM also returns from a subroutine
+called with <code>mvi imm,pc</code> when LOP is 1 (SCU User's Manual
+4.4).</p>
+<h4 id="instruction-lps">INSTRUCTION: LPS</h4>
+<p><strong>Syntax:</strong> <code>lps</code></p>
+<p><strong>Encoding:</strong> <code>0xE8000000</code>.</p>
+<p><strong>Description:</strong> Repeats the next word LOP+1 times,
+decrementing LOP to 0 (SCU User's Manual 4.4, 4.5). The repeated word
+should be an operation word; the checker warns when it is a jump, BTM,
+LPS, END, ENDI or DMA.</p>
+<h4 id="instruction-end">INSTRUCTION: END</h4>
+<p><strong>Syntax:</strong> <code>end</code></p>
+<p><strong>Encoding:</strong> <code>0xF0000000</code>.</p>
+<p><strong>Description:</strong> Stops the program and clears EX. A DMA
+that is still running continues to completion (SCU User's Manual
+4.3).</p>
+<h4 id="instruction-endi">INSTRUCTION: ENDI</h4>
+<p><strong>Syntax:</strong> <code>endi</code></p>
+<p><strong>Encoding:</strong> <code>0xF8000000</code>.</p>
+<p><strong>Description:</strong> Like END, and also sets the E flag,
+which raises the DSP end interrupt (SCU User's Manual 3.3).
+<code>SRL::SCU::DSP::CheckEnd()</code> waits for that interrupt, so it
+only works with ENDI.</p>
+<h2 id="programming-guide">Programming guide</h2>
+<h3 id="timing-rules-in-one-place">Timing rules in one place</h3>
+<p>These rules come from the simulator (<code>docs/scu-sim.md</code>)
+and SCU User's Manual 4.3 and 4.4.</p>
+<ol type="1">
+<li>Every operand in an operation word reads the state before the word.
+<code>mov alu,a</code> is the exception: it takes the ALU result of the
+same word.</li>
+<li><code>mov mul,p</code> multiplies RX and RY as they stood before the
+word. A word that loads RX and RY and a following word that does
+<code>mov mul,p</code> is the shortest multiply.</li>
+<li>JMP, <code>mvi imm,pc</code> and BTM run the next word before the
+jump takes effect. The checker refuses a jump, BTM,
+<code>mvi ...,pc</code> or LPS in that delay slot.</li>
+<li>Several <code>mcN</code> reads of the same bank in one word add 1 to
+CTN once. A D1 write to CTN in the same word replaces that
+increment.</li>
+<li>A flag keeps its value until the next word with an ALU
+operation.</li>
+</ol>
+<p>The delay slot runs even when the jump is taken:</p>
+<pre><code>// The delay slot runs even when the jump is taken.
+asm {
+        mov 0,ct0
+        jmp SKIP
+        mov 1,mc0           ; delay slot: runs
+        mov 2,mc0           ; skipped
+SKIP:   mov 3,mc0
+        end
+}</code></pre>
+<p><code>run --ram 0:0:3</code> prints 1, 3, 0.</p>
+<h3 id="data-flow-through-p-rx-ry-and-a">Data flow through P, RX, RY and
+A</h3>
+<p>Two paths feed the ALU. On the multiply path, the X and Y buses load
+RX and RY from data RAM, then <code>mov mul,p</code> puts the product in
+P. On the load path, <code>mov s,p</code> and <code>mov s,a</code> put a
+data RAM word straight into P or A. The ALU combines A and P, and
+<code>mov alu,a</code> writes the result back to A. Results leave
+through the D1 bus with <code>mov all,mcN</code>, and DMA moves data RAM
+to work RAM. To accumulate products, clear A, then repeat
+<code>ad2 mov alu,a</code> while <code>mov mul,p</code> brings in the
+next product.</p>
+<h3 id="fixed-point-conventions">Fixed-point conventions</h3>
+<p>Every number is an integer, and you pick the scaling. Two scalings
+need no extra shifts:</p>
+<ul>
+<li>Integer times integer: the product is in P, and <code>all</code>
+gives its low 32 bits.</li>
+<li>A Q32 fraction times an integer: the integer part of the product is
+in bits 47 to 32, which <code>alh</code> reads.</li>
+</ul>
+<p>A 16.16 by 16.16 product keeps its useful bits in 47 to 16, which no
+single register reads, so it needs shifts or rotates. MVI holds 24 bits
+plus sign, so the constant below is built with a rotate:</p>
+<pre><code>// Multiplies 1000 by 0.25 held as a Q32 fraction; ALH holds the integer part of the product.
+const QUARTER = 1 &lt;&lt; 22;            // 0.25 * 2^32 is 2^30; MVI cannot hold it, so load 2^22 and rotate
+asm {
+        clr a
+        mvi QUARTER,pl
+        add  mov alu,a              ; A = 2^22
+        rl8  mov alu,a              ; A = 2^30, 0.25 in Q32
+        mov all,rx
+        mov 0,ct0
+        mvi 1000,mc0                ; RAM0[0] = 1000
+        mov 0,ct0
+        mov mc0,y                   ; RY = 1000, CT0 = 1
+        mov mul,p  clr a            ; P = 1000 * 2^30
+        ad2  mov alu,a
+        mov alh,mc0                 ; RAM0[1] = bits 47-32 = 250
+        end
+}</code></pre>
+<p><code>run --ram 0:0:2</code> prints 1000 and 250.</p>
+<h3 id="multiply-accumulate-with-lps">Multiply-accumulate with LPS</h3>
+<p>This dot product overlaps three stages in one repeated word: load the
+next pair, take the previous product, add the product before that.</p>
+<pre><code>// Dot product of four pairs: RAM0[0..3] times RAM1[0..3], sum in RAM2[0].
+const N = 4;
+asm {
+        mov 0,ct0
+        mov 0,ct1
+        mvi 2,mc0
+        mvi 3,mc0
+        mvi -4,mc0
+        mvi 5,mc0
+        mvi 10,mc1
+        mvi 20,mc1
+        mvi 30,mc1
+        mvi 40,mc1
+        mov 0,ct0
+        mov 0,ct1
+        mov 0,ct2
+        mov mc0,x  mov mc1,y                        ; RX, RY = pair 0
+        mov mc0,x  mov mul,p  mov mc1,y  clr a      ; P = pair 0 product; load pair 1
+        mov N-3,lop
+        lps                                         ; next word runs N-2 times
+        ad2  mov mc0,x  mov mul,p  mov mc1,y  mov alu,a
+        ad2  mov mul,p  mov alu,a                   ; add product N-2
+        ad2  mov alu,a                              ; add product N-1
+        mov all,mc2
+        end
+}</code></pre>
+<p><code>run --ram 2:0:1</code> prints 160 (2 x 10 + 3 x 20 - 4 x 30 + 5
+x 40). The loop reads pairs 2 to N-1, so LOP is N-3, N must be at least
+3, and the last two products drain after the loop.</p>
+<h3 id="loops-with-btm">Loops with BTM</h3>
+<p>BTM loops over several words. Set LOP to the count minus 1 and TOP to
+the first word of the body, then end the body with BTM and its delay
+slot. <code>tests/good/scale.udsp</code> uses this form; see <a
+href="#worked-example-scaleudsp">Worked example: scale.udsp</a>.</p>
+<h3 id="branches-and-conditional-loads">Branches and conditional
+loads</h3>
+<p>Only ALU operations set flags. To test a value, bring it into the ALU
+first. This program clamps a negative value to zero:</p>
+<pre><code>// Clamps RAM0[0] to zero when it is negative, with a conditional MVI.
+const VALUE = -5;
+asm {
+        mov 0,ct0
+        mvi VALUE,mc0
+        mov 0,ct0
+        mov m0,p  clr a         ; P = RAM0[0], sign-extended; A = 0
+        ad2  mov alu,a          ; A = 0 + P; S is set if the value is negative
+        mvi 0,mc0,s             ; store 0 only when S is set
+        end
+}</code></pre>
+<p><code>run --ram 0:0:1</code> prints 0; with <code>-D VALUE=9</code>
+it prints 9. To compare x and y, put x in ACL and y in PL, run
+<code>sub</code>, and branch on <code>z</code>, <code>s</code>,
+<code>zs</code> or <code>nzs</code>.</p>
+<h3 id="subroutines">Subroutines</h3>
+<p>The DSP has no call instruction. A call is <code>mvi target,pc</code>
+with LOP set to 1, and the return is BTM (SCU User's Manual 4.4). The
+word after the MVI runs twice: once as the delay slot before the call,
+and again when BTM returns to it.</p>
+<pre><code>// Calls a subroutine with MVI to PC and returns with BTM.
+asm {
+        jmp MAIN
+        nop
+DOUBLE: mvi 21,pl               ; subroutine: RAM0[CT0] = 2 * 21
+        clr a
+        add  mov alu,a
+        sl   mov alu,a
+        mov all,mc0
+        btm                     ; LOP is 1: return to TOP once
+        nop                     ; delay slot of BTM
+MAIN:   mov 0,ct0
+        mvi 1,lop
+        mvi DOUBLE,pc           ; TOP = the next word
+        nop                     ; runs before the call and again after the return
+        end
+}</code></pre>
+<p><code>run</code> reports 15 executed words for 14 program words,
+because the <code>nop</code> after the call runs twice. A BTM loop
+inside a subroutine overwrites the TOP and LOP that the return needs,
+and the DSP can't read either register back.</p>
+<h3 id="division">Division</h3>
+<p>The SCU DSP has no divide instruction (SCU User's Manual 4.2).
+<code>modules_extra/scudsp/tools/sega/udiv.asm</code> divides unsigned
+integers by shift and subtract: it doubles the divisor and a partial
+quotient until the divisor would pass the dividend, adds the partial
+quotient to the result, subtracts, and repeats on the remainder with
+<code>jmp DIVIDE</code>. It is entered with the call pattern above and
+returns with BTM.</p>
+<pre><code>$ ./srldspc.sh run ../../scudsp/tools/sega/udiv.asm --ram 1:1:1 -q
+../../scudsp/tools/sega/udiv.asm: 199 instructions, 3 DMA words, ended with END
+ram1[1] = 13 (0x0000000d)</code></pre>
+<p>649 / 49 = 13. The test suite runs seven dividend and divisor pairs
+this way. The cost depends on the operands, so time it in the simulator
+before you put it in a frame budget. The checker warns that udiv's last
+word is BTM.</p>
+<h3 id="dma-use">DMA use</h3>
+<p>A DMA needs three things set first: CTN for the data RAM side, RA0 or
+WA0 for the external side, and a count of 64 words or fewer. The checker
+warns when an immediate count is above 64, because CTN wraps and
+overwrites the start of the bank.</p>
+<p>On hardware, the DMA runs alongside the program and T0 stays 1 until
+it ends (SCU User's Manual 4.3). SEGA's assembler addendum waits with
+<code>jmp t0,label</code> before it uses the data. The simulator
+finishes every DMA at once and never sets T0, so such a loop exits on
+the first pass, and a missing wait never shows up in <code>run</code>.
+Whether a program can read a bank while a DMA writes it is
+unverified.</p>
+<p>An END does not stop a running DMA (SCU User's Manual 4.3).
+<code>SrlDsp::Scu::IsRunning</code> checks both EX and T0, so the SH-2
+waits for a trailing DMA too.</p>
+<h3 id="worked-example-scaleudsp">Worked example: scale.udsp</h3>
+<p><code>tests/good/scale.udsp</code> multiplies 16 words in work RAM by
+3, in place:</p>
+<pre><code>// Multiplies 16 words in work RAM by 3, in place. The SH-2 patches ADDR (the byte address divided by 8, the same trick
+// winder uses) before the program is loaded; the default is the start of high work RAM.
+const COUNT = 16;
+const SCALE = 3;
+const ADDR = 0xC00000;
+
+asm {
+        clr a
+        mvi ADDR,pl
+        add     mov alu,a           ; A = ADDR
+        sl      mov alu,a           ; A = ADDR * 2, a word address
+        mov all,ra0
+        mov all,wa0
+        mov 0,ct0
+        dmah2 d0,mc0,COUNT          ; RAM0 = the words, RA0 stays
+        mov 0,ct0
+        mov 0,ct1
+        mvi SCALE,rx
+        mov COUNT-1,lop
+        mov LOOP,top
+LOOP:   mov mc0,y
+        mov mul,p   clr a
+        ad2         mov alu,a
+        mov all,mc1
+        btm
+        nop                         ; delay slot of BTM
+        mov 0,ct1
+        dmah2 mc1,d0,COUNT          ; RAM1 back to the same words
+        end
+}</code></pre>
+<p>The address arrives divided by 8 because MVI holds 25 signed bits:
+high work RAM at <code>0x06000000</code> divided by 4 is
+<code>0x1800000</code>, which has bit 24 set and would load as negative.
+Divided by 8 it is <code>0xC00000</code>, and one <code>sl</code> turns
+it into the word address that RA0 and WA0 need. The loop body is four
+words plus BTM and its delay slot, and it runs COUNT times. The
+<code>dmah2</code> keeps RA0 and WA0, so the output goes back over the
+input. The program does not wait for T0 after the first DMA; that is
+safe in the simulator and unverified on hardware.</p>
+<pre><code>$ ./srldspc.sh run ../tests/good/scale.udsp --load 0x06000000:in.bin --dump 0x06000000:64:out.bin
+../tests/good/scale.udsp: 112 instructions, 32 DMA words, ended with END</code></pre>
+<p>With <code>in.bin</code> holding 1 to 16 as big-endian words,
+<code>out.bin</code> holds 3 to 48.</p>
+<h3 id="worked-example-the-winder-prologue">Worked example: the winder
+prologue</h3>
+<p><code>modules_extra/winder/asm/winder.asm</code> takes four buffer
+addresses from the SH-2. The first five words of the listing:</p>
+<pre><code>   0  0x00001d00  mov 0,ct1
+   1  0x84c00800  mvi 12584960,mc1
+   2  0x84c00800  mvi 12584960,mc1
+   3  0x84c00800  mvi 12584960,mc1
+   4  0x84c00800  mvi 12584960,mc1</code></pre>
+<p>Words 1 to 4 are placeholders: <code>0x84</code> is MVI to
+<code>mc1</code>, and <code>0xC00800</code> is byte address
+<code>0x06004000</code> divided by 8. Before loading, the SH-2 replaces
+the low 25 bits of each with a buffer address divided by 8;
+<code>scu_winder_test.cpp</code> does exactly this with
+<code>0x84000000 | (addr &gt;&gt; 3)</code>. The program then reads each
+address back with <code>mov mc1,a</code>, doubles it with
+<code>sl mov alu,a</code>, and keeps it in bank 3 or moves it into
+RA0.</p>
+<p><code>tests/run_tests.sh</code> checks that
+<code>srldspc build</code> of <code>winder.asm</code> and
+<code>winder2.asm</code> gives the same words as
+<code>modules_extra/winder/INC/winder_dsp.h</code> (251 and 233 words),
+and that disassembling and rebuilding gives the same words again.
+<code>scu_winder_test.cpp</code> then runs both programs in the
+simulator against a C model, 1000 random cases each.</p>
+<h2 id="saturn-integration">Saturn integration</h2>
+<p><code>&lt;srldsp/srldsp_scu.hpp&gt;</code> loads and starts images
+that <code>srldspc build</code> produces. Include it after
+<code>&lt;srl.hpp&gt;</code>. It wraps <code>SRL::SCU::DSP</code> from
+<code>saturnringlib/srl_scu.hpp</code>. It has not run on hardware or an
+emulator.</p>
+<h4 id="function-srldspscurun">FUNCTION: SrlDsp::Scu::Run</h4>
+<p><strong>Syntax:</strong>
+<code>bool Run(const SrlDspImage&amp; image, const Patch* patches = nullptr, uint16_t patchCount = 0, bool wait = true)</code></p>
+<p><strong>Description:</strong> Calls <code>Load</code>, then
+<code>Start(0)</code>, then, if <code>wait</code> is true, spins until
+<code>IsRunning()</code> returns false. Returns <code>false</code> if
+<code>Load</code> refused the image. <code>srlDspScuRun</code> is the
+same function under the plan's name.</p>
+<h4 id="function-srldspscuload">FUNCTION: SrlDsp::Scu::Load</h4>
+<p><strong>Syntax:</strong>
+<code>bool Load(const SrlDspImage&amp; image, const Patch* patches = nullptr, uint16_t patchCount = 0)</code></p>
+<p><strong>Description:</strong> Copies the image to program RAM from
+word 0 with <code>SRL::SCU::DSP::LoadProgram</code>, then writes each
+patch word over its slot. Returns <code>false</code> and loads nothing
+if the target is not <code>SRLDSP_TARGET_SCU</code>, the size is 0, not
+a multiple of 4 or above 1024 bytes, or a patch index is outside the
+program.</p>
+<h4 id="function-srldspscuaddresspatch">FUNCTION:
+SrlDsp::Scu::AddressPatch</h4>
+<p><strong>Syntax:</strong>
+<code>bool AddressPatch(const SrlDspImage&amp; image, uint16_t word, const void* buffer, Patch&amp; patch)</code></p>
+<p><strong>Description:</strong> Builds a patch that puts
+<code>buffer</code>'s address divided by 8 into the immediate of an
+unconditional MVI at index <code>word</code>, keeping its destination.
+Returns <code>false</code> if the word is not an unconditional MVI, is
+outside the image, or <code>buffer</code> fails
+<code>Usable()</code>.</p>
+<p><strong>Note:</strong> Find the word index in the <code>.lst</code>
+file. In <code>scale.udsp</code>, <code>mvi ADDR,pl</code> is word
+1.</p>
+<h4 id="function-srldspscuusable">FUNCTION: SrlDsp::Scu::Usable</h4>
+<p><strong>Syntax:</strong>
+<code>bool Usable(const void* pointer)</code></p>
+<p><strong>Description:</strong> True if the address is 8-byte aligned
+and inside high work RAM, <code>0x06000000</code> to
+<code>0x060FFFFF</code>. Cache-through addresses
+(<code>0x2xxxxxxx</code>) pass; the alias bits are dropped.</p>
+<h4 id="function-srldspscustart">FUNCTION: SrlDsp::Scu::Start</h4>
+<p><strong>Syntax:</strong>
+<code>void Start(uint8_t entry = 0)</code></p>
+<p><strong>Description:</strong> Starts the loaded program at
+<code>entry</code>. It calls <code>SRL::SCU::DSP::Start</code>, which
+writes EX, LE and the address to the program control port.</p>
+<h4 id="function-srldspscuisrunning">FUNCTION:
+SrlDsp::Scu::IsRunning</h4>
+<p><strong>Syntax:</strong> <code>bool IsRunning()</code></p>
+<p><strong>Description:</strong> True while bit 16 (EX) or bit 23 (T0)
+of the program control port is set. Use it for programs that end with
+END. <code>SRL::SCU::DSP::CheckEnd()</code> waits for the end interrupt,
+which only ENDI raises.</p>
+<h3 id="example">Example</h3>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;srl.hpp&gt;</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;srldsp/srldsp_scu.hpp&gt;</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;scale.udsp.h&quot;</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="co">// The buffer must be 8-byte aligned and in high work RAM (SrlDsp::Scu::Usable checks both).</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="at">static</span> <span class="dt">int32_t</span> samples<span class="op">[</span><span class="dv">16</span><span class="op">]</span> <span class="ex">__attribute__((aligned(8)))</span><span class="op">;</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="dt">bool</span> ScaleSamples<span class="op">()</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>    SrlDsp<span class="op">::</span>Scu<span class="op">::</span>Patch patch<span class="op">;</span></span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Word 1 of scale.udsp is &quot;mvi ADDR,pl&quot; (see scale.lst).</span></span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(!</span>SrlDsp<span class="op">::</span>Scu<span class="op">::</span>AddressPatch<span class="op">(</span>SRLDSP_SCALE<span class="op">,</span> <span class="dv">1</span><span class="op">,</span> samples<span class="op">,</span> patch<span class="op">))</span></span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>    <span class="op">{</span></span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Loads the program, applies the patch, starts at word 0 and waits until the DSP and its DMA stop.</span></span>
+<span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> SrlDsp<span class="op">::</span>Scu<span class="op">::</span>Run<span class="op">(</span>SRLDSP_SCALE<span class="op">,</span> <span class="op">&amp;</span>patch<span class="op">,</span> <span class="dv">1</span><span class="op">);</span></span>
+<span id="cb14-20"><a href="#cb14-20" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Only a host compile against stub SRL headers has checked this
+example. The DSP writes work RAM by DMA, behind the SH-2 cache, so read
+results through the cache-through alias (address OR
+<code>0x20000000</code>) or purge the cache, as <code>CheckEnd</code>
+does.</p>
+<h3 id="driving-the-ports-directly">Driving the ports directly</h3>
+<p><code>SRL::SCU::DSP</code> also has <code>WriteData</code>,
+<code>ReadData</code> and <code>Stop</code>. To move data RAM from the
+SH-2, stop the DSP, write the bank and word to the data RAM address port
+(bank in bits 7 to 6), then read or write the data port once per word
+(SCU User's Manual 2.3). The DSP must be stopped for program and data
+RAM access through the ports (SCU User's Manual 3.3). The SCU DSP is
+shared with other code such as LIBCPK (Cinepak), so reload your program
+before each use (winder <code>README.md</code>).</p>
+<h2 id="simulator-and-hardware-status">Simulator and hardware
+status</h2>
+<p>This section restates <code>docs/scu-sim.md</code>. The simulator in
+<code>tool/scu.cpp</code> follows SCU User's Manual 4 and what winder
+and udiv need; it is not a port of MAME or Mednafen.</p>
+<p>The model has every register in the <a href="#registers">register
+table</a> except the V and T0 flags, all ALU operations, the <a
+href="#timing-rules-in-one-place">timing rules</a>, delay slots, LPS and
+BTM, and DMA that completes at once with the add codes described under
+<a href="#instruction-dma-dmah">DMA, DMAH</a>.</p>
+<p>What it has been checked against:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>winder.asm</code> and <code>winder2.asm</code> against C
+models, 1000 random cases each</td>
+<td>Identical memory, flags and hit count</td>
+</tr>
+<tr class="even">
+<td>udiv for 7 dividend and divisor pairs</td>
+<td>Quotients equal C integer division</td>
+</tr>
+<tr class="odd">
+<td><code>scale.udsp</code></td>
+<td>16 words times 3</td>
+</tr>
+<tr class="even">
+<td>winder <code>README.md</code>: winder2 sets edge flags, winder.asm
+only the checked flag</td>
+<td>Same behaviour</td>
+</tr>
+</tbody>
+</table>
+<p>Not covered: DMA timing and the T0 flag, DMA into program RAM (the
+simulator stops), the V flag, add codes above 2 (modelled, unvalidated),
+and the state of ACH after a 32-bit ALU operation. Nobody has compared
+the model with hardware or with <code>DSPSIM.EXE</code>.</p>
+<h2 id="pitfalls-and-faq">Pitfalls and FAQ</h2>
+<p><strong>My program runs on after its last word.</strong> The checker
+refuses a program with no END or ENDI, and warns when the last word is
+not END or an unconditional jump. Program RAM keeps old words past the
+end of yours.</p>
+<p><strong>CheckEnd never returns.</strong> The program ends with END.
+Use <code>SrlDsp::Scu::IsRunning</code>, or end with ENDI.</p>
+<p><strong>A loop runs thousands of times.</strong>
+<code>mov n,lop</code> sign-extends its 8-bit immediate; use
+<code>mvi n,lop</code> for n above 127. MVI has the same trap at
+16,777,215.</p>
+<p><strong>Two loads in one word read the same bank word.</strong> The X
+bus and the Y bus each have one source field, and the assembler ORs two
+sources together without an error. Check the <code>.lst</code> file when
+you pack words.</p>
+<p><strong>The line number in a checker message is above the
+instruction.</strong> Messages about a word (jump targets, delay slots,
+the last word) and the listing's source column use the line where the
+statement's first token starts, which can be the end of the line before.
+Assembler errors such as "conflict" point at the right line. For
+example, <code>tests/bad_scu/jump_in_slot.udsp</code> has the offending
+<code>jmp</code> on line 4 and the message says line 3.</p>
+<p><strong>DMA works in the simulator but not on the Saturn.</strong>
+See <a href="#dma-use">DMA use</a>: the simulator has no DMA time, and
+the SH-2 cache can hold old data.</p>
+<p><strong>Can I name a constant <code>X</code>, <code>S</code> or
+<code>C</code>?</strong> No. Every assembler keyword is reserved,
+including the condition codes.</p>
+<p><strong>Can I write <code>dma d0,m0,n</code>?</strong> No.
+scu-dsp-asm wants <code>mc0</code>, because the DMA always advances
+CT0.</p>
+<p><strong>Why is my jump to word 260 accepted?</strong> The checker
+reads only the low 8 bits of the target. Any target above 255 is a
+bug.</p>
+<p><strong>Why is the BTM delay slot a <code>nop</code>?</strong> It
+doesn't have to be. Any operation word that is safe to run on every
+pass, including the last, can go there.</p>
+<h2 id="appendix-a-opcode-table">Appendix A: opcode table</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Mnemonic</th>
+<th>Class</th>
+<th>Fixed bits</th>
+<th>Fields</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>nop</code></td>
+<td>Operation</td>
+<td><code>0x00000000</code></td>
+<td>none</td>
+</tr>
+<tr class="even">
+<td><code>and</code> <code>or</code> <code>xor</code></td>
+<td>Operation</td>
+<td>29-26 = 0001, 0010, 0011</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>add</code> <code>sub</code> <code>ad2</code></td>
+<td>Operation</td>
+<td>29-26 = 0100, 0101, 0110</td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>sr</code> <code>rr</code> <code>sl</code> <code>rl</code></td>
+<td>Operation</td>
+<td>29-26 = 1000, 1001, 1010, 1011</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>rl8</code></td>
+<td>Operation</td>
+<td>29-26 = 1111</td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>mov s,x</code></td>
+<td>Operation</td>
+<td>25 = 1</td>
+<td>X source 22-20</td>
+</tr>
+<tr class="odd">
+<td><code>mov mul,p</code></td>
+<td>Operation</td>
+<td>24-23 = 10</td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>mov s,p</code></td>
+<td>Operation</td>
+<td>24-23 = 11</td>
+<td>X source 22-20</td>
+</tr>
+<tr class="odd">
+<td><code>mov s,y</code></td>
+<td>Operation</td>
+<td>19 = 1</td>
+<td>Y source 16-14</td>
+</tr>
+<tr class="even">
+<td><code>clr a</code></td>
+<td>Operation</td>
+<td>18-17 = 01</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>mov alu,a</code></td>
+<td>Operation</td>
+<td>18-17 = 10</td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>mov s,a</code></td>
+<td>Operation</td>
+<td>18-17 = 11</td>
+<td>Y source 16-14</td>
+</tr>
+<tr class="odd">
+<td><code>mov imm,d</code></td>
+<td>Operation</td>
+<td>13-12 = 01</td>
+<td>dest 11-8, imm8 7-0</td>
+</tr>
+<tr class="even">
+<td><code>mov s,d</code></td>
+<td>Operation</td>
+<td>13-12 = 11</td>
+<td>dest 11-8, source 3-0</td>
+</tr>
+<tr class="odd">
+<td><code>mvi imm,d</code></td>
+<td>Load</td>
+<td>31-30 = 10, 25 = 0</td>
+<td>dest 29-26, imm25 24-0</td>
+</tr>
+<tr class="even">
+<td><code>mvi imm,d,cond</code></td>
+<td>Load</td>
+<td>31-30 = 10, 25 = 1</td>
+<td>dest 29-26, cond 24-19, imm19 18-0</td>
+</tr>
+<tr class="odd">
+<td><code>dma</code> <code>dmah</code></td>
+<td>DMA</td>
+<td>31-28 = 1100</td>
+<td>add 17-15, hold 14, count source 13, direction 12, RAM 10-8, count
+7-0 or 2-0</td>
+</tr>
+<tr class="even">
+<td><code>jmp</code></td>
+<td>Jump</td>
+<td>31-28 = 1101, 25 = 0</td>
+<td>target 7-0</td>
+</tr>
+<tr class="odd">
+<td><code>jmp cond,target</code></td>
+<td>Jump</td>
+<td>31-28 = 1101, 25 = 1</td>
+<td>cond 24-19, target 7-0</td>
+</tr>
+<tr class="even">
+<td><code>btm</code></td>
+<td>Loop</td>
+<td>31-27 = 11100</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>lps</code></td>
+<td>Loop</td>
+<td>31-27 = 11101</td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>end</code></td>
+<td>End</td>
+<td>31-27 = 11110</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>endi</code></td>
+<td>End</td>
+<td>31-27 = 11111</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Invalid encodings: class <code>01</code>; ALU codes 0111, 1100, 1101,
+1110; X-bus P code 01; D1 code 10; D1 destination 1000 and 1001; D1
+source 1000 and 1011 to 1111; MVI destinations 1000, 1001, 1011, 1101 to
+1111; DMA RAM codes 101 to 111, and 100 in the RAM-to-D0 direction;
+condition codes not in the condition table.</p>
+<p>Reserved words in scu-dsp-asm (<code>keyword.enum_inc</code>):
+<code>a ad2 add alh all alu and btm c clr ct0 ct1 ct2 ct3 d0 dma dma0 dma1 dma2 dma4 dma8 dma16 dma32 dma64 dmah dmah0 dmah1 dmah2 dmah4 dmah8 dmah16 dmah32 dmah64 end endi equ jmp lop lps m0 m1 m2 m3 mc0 mc1 mc2 mc3 mov mul mvi nc nop ns nt0 nz nzs or org p pc pl prg ra0 rl rl8 rr rx s sl sr sub t0 top wa0 x xor y z zs</code>.</p>
+<h2 id="appendix-b-bit-field-table">Appendix B: bit-field table</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Field</th>
+<th>Bits</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>X source, Y source</td>
+<td>22-20, 16-14</td>
+<td>bit 2 = increment CT; bits 1-0 = bank.
+<code>000</code>-<code>011</code> m0-m3,
+<code>100</code>-<code>111</code> mc0-mc3</td>
+</tr>
+<tr class="even">
+<td>D1 destination</td>
+<td>11-8</td>
+<td><code>0000</code>-<code>0011</code> mc0-mc3, <code>0100</code> rx,
+<code>0101</code> pl, <code>0110</code> ra0, <code>0111</code> wa0,
+<code>1010</code> lop, <code>1011</code> top,
+<code>1100</code>-<code>1111</code> ct0-ct3</td>
+</tr>
+<tr class="odd">
+<td>D1 source</td>
+<td>3-0</td>
+<td><code>0000</code>-<code>0011</code> m0-m3,
+<code>0100</code>-<code>0111</code> mc0-mc3, <code>1001</code> all,
+<code>1010</code> alh</td>
+</tr>
+<tr class="even">
+<td>D1 immediate</td>
+<td>7-0</td>
+<td>signed 8 bits</td>
+</tr>
+<tr class="odd">
+<td>MVI destination</td>
+<td>29-26</td>
+<td><code>0000</code>-<code>0011</code> mc0-mc3, <code>0100</code> rx,
+<code>0101</code> pl, <code>0110</code> ra0, <code>0111</code> wa0,
+<code>1010</code> lop, <code>1100</code> pc</td>
+</tr>
+<tr class="even">
+<td>MVI immediate</td>
+<td>24-0 or 18-0</td>
+<td>signed 25 bits, or signed 19 bits when conditional</td>
+</tr>
+<tr class="odd">
+<td>Condition</td>
+<td>24-19</td>
+<td>bit 24 sense; bit 23 0; bits 22-19 T0, C, S, Z</td>
+</tr>
+<tr class="even">
+<td>DMA add</td>
+<td>17-15</td>
+<td><code>000</code> 0, <code>001</code> 1, <code>010</code> 2,
+<code>011</code> 4, <code>100</code> 8, <code>101</code> 16,
+<code>110</code> 32, <code>111</code> 64</td>
+</tr>
+<tr class="odd">
+<td>DMA hold</td>
+<td>14</td>
+<td>1 = keep RA0 or WA0</td>
+</tr>
+<tr class="even">
+<td>DMA count source</td>
+<td>13</td>
+<td>0 = immediate in 7-0, 1 = RAM operand in 2-0</td>
+</tr>
+<tr class="odd">
+<td>DMA direction</td>
+<td>12</td>
+<td>0 = D0 to RAM, 1 = RAM to D0</td>
+</tr>
+<tr class="even">
+<td>DMA RAM</td>
+<td>10-8</td>
+<td><code>000</code>-<code>011</code> banks 0-3, <code>100</code>
+program RAM</td>
+</tr>
+<tr class="odd">
+<td>DMA count RAM</td>
+<td>2-0</td>
+<td>as X source: bit 2 = increment, bits 1-0 = bank</td>
+</tr>
+<tr class="even">
+<td>Jump target</td>
+<td>7-0</td>
+<td>word address</td>
+</tr>
+</tbody>
+</table>
+<h2 id="appendix-c-checker-errors-and-warnings">Appendix C: checker
+errors and warnings</h2>
+<p>From <code>tool/udsp.cpp</code> (front end):</p>
+<table>
+<thead>
+<tr class="header">
+<th>Kind</th>
+<th>Message</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Error</td>
+<td><code>expected: const NAME = value;</code></td>
+</tr>
+<tr class="even">
+<td>Error</td>
+<td><code>missing ; after const NAME</code></td>
+</tr>
+<tr class="odd">
+<td>Error</td>
+<td><code>const NAME: expression ends too early</code>,
+<code>missing )</code>, <code>bad number</code>,
+<code>unknown name 'N'</code>, <code>unexpected 'c'</code>,
+<code>division by zero</code></td>
+</tr>
+<tr class="even">
+<td>Error</td>
+<td><code>const NAME is defined twice</code></td>
+</tr>
+<tr class="odd">
+<td>Error</td>
+<td><code>expected { after asm</code></td>
+</tr>
+<tr class="even">
+<td>Error</td>
+<td><code>asm { is never closed</code></td>
+</tr>
+<tr class="odd">
+<td>Error</td>
+<td><code>unknown statement 'kw' (expected const or asm)</code>, or
+<code>unexpected 'c'</code></td>
+</tr>
+<tr class="even">
+<td>Error</td>
+<td><code>the file has no asm block</code></td>
+</tr>
+<tr class="odd">
+<td>Error</td>
+<td><code>the assembler failed</code></td>
+</tr>
+</tbody>
+</table>
+<p>From scu-dsp-asm, passed through with their line and column. Messages
+seen while checking the examples in this manual:
+<code>expected d1 destination operand</code>,
+<code>expected mvi destination</code>,
+<code>expected dma destination operand</code>,
+<code>expected dma source operand</code>,
+<code>immediate value is out of range</code> (with the expected range),
+<code>conflict</code>, <code>undefined identifier</code>,
+<code>expected statement</code> (with the hint
+<code>it is not legal to assign a value to a keyword</code>),
+<code>expected eol or eof after instruction</code>.</p>
+<p>From <code>tool/scu.cpp</code> (checker):</p>
+<table>
+<thead>
+<tr class="header">
+<th>Kind</th>
+<th>Message</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Error</td>
+<td><code>the program is empty</code></td>
+</tr>
+<tr class="even">
+<td>Error</td>
+<td><code>the program has N words; program RAM holds 256</code></td>
+</tr>
+<tr class="odd">
+<td>Error</td>
+<td><code>word N is not a valid SCU DSP instruction (0x...)</code></td>
+</tr>
+<tr class="even">
+<td>Error</td>
+<td><code>jump to word T, the program has N words</code></td>
+</tr>
+<tr class="odd">
+<td>Error</td>
+<td><code>mvi to PC with target T, the program has N words</code></td>
+</tr>
+<tr class="even">
+<td>Error</td>
+<td><code>a jump needs a delay slot: the word after it executes before the jump takes effect</code></td>
+</tr>
+<tr class="odd">
+<td>Error</td>
+<td><code>a jump, branch or loop in the delay slot of the jump at word N has undefined behaviour</code></td>
+</tr>
+<tr class="even">
+<td>Error</td>
+<td><code>LPS needs the word it repeats after it</code></td>
+</tr>
+<tr class="odd">
+<td>Error</td>
+<td><code>no END or ENDI: the program never stops</code></td>
+</tr>
+<tr class="even">
+<td>Warning</td>
+<td><code>BTM is the last word: the word after it (old program RAM) would run as its delay slot</code></td>
+</tr>
+<tr class="odd">
+<td>Warning</td>
+<td><code>END in a delay slot: whether the jump still happens is not defined</code></td>
+</tr>
+<tr class="even">
+<td>Warning</td>
+<td><code>the instruction repeated by LPS should be a plain data-move or ALU word</code></td>
+</tr>
+<tr class="odd">
+<td>Warning</td>
+<td><code>DMA of N words: data RAM banks hold 64, CT wraps and overwrites the start</code></td>
+</tr>
+<tr class="even">
+<td>Warning</td>
+<td><code>DMA with a count of 0 moves nothing</code></td>
+</tr>
+<tr class="odd">
+<td>Warning</td>
+<td><code>the last word is not END or an unconditional jump: execution would run on into old program RAM</code></td>
+</tr>
+<tr class="even">
+<td>Warning</td>
+<td><code>the last word is not END or an unconditional jump</code>
+(one-word programs)</td>
+</tr>
+</tbody>
+</table>
+<p>Refused examples in <code>tests/bad_scu/</code>, one per check:
+<code>bad_statement</code>, <code>const_twice</code>,
+<code>imm_range</code>, <code>jump_in_slot</code>,
+<code>jump_last</code>, <code>jump_range</code>, <code>lps_last</code>,
+<code>mvi_pc_range</code>, <code>no_asm</code>, <code>no_end</code>,
+<code>syntax</code>, <code>unclosed</code>, <code>unknown_name</code>.
+For example, this file is refused on purpose:</p>
+<pre><code>// expect: in the delay slot of the jump at word 0
+asm {
+    jmp 3
+    jmp 3
+    nop
+    end
+}</code></pre>
+<pre><code>jump_in_slot.udsp:3:1: error: a jump, branch or loop in the delay slot of the jump at word 0 has undefined behaviour</code></pre>
+</body>
+</html>
