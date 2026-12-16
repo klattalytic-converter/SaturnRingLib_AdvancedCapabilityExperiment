@@ -1,83 +1,58 @@
-@font-face {
-  font-family: "FiraCode-VF";
-  src: url("../fonts/FiraCode-VF.ttf") format("truetype");
-  font-display: swap;
-}
+/* Typeset after SEGA's ST-series manuals: Palatino body, Helvetica headings and captions,
+   page number bottom left, line art bottom right, diagonal watermark. */
+@font-face { font-family: "FiraCode-VF"; src: url("../fonts/FiraCode-VF.ttf") format("truetype"); font-weight: 300 700; }
+@font-face { font-family: "Nise Sega Saturn"; src: url("../fonts/NiseSegaSaturnU.TTF") format("truetype"); }
 
-body {
-  max-width: 52rem;
-  margin: 2rem auto;
-  padding: 0 1rem;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-size: 16px;
-  line-height: 1.55;
-  color: #1d1d1f;
-  background: #ffffff;
-}
+:root { --sans: Helvetica, Arial, "Liberation Sans", FreeSans, sans-serif;
+        --serif: Palatino, "Palatino Linotype", "Book Antiqua", "URW Palladio L", P052, "TeX Gyre Pagella", Charter, serif; }
 
-h1, h2, h3, h4 {
-  line-height: 1.25;
-}
+@page { size: Letter; margin: 0.9in 0.85in 1in 1in;
+        @bottom-left { content: counter(page); font: bold 10pt var(--sans); margin-left: -0.25in; } }
 
-code, pre, kbd, samp {
-  font-family: "FiraCode-VF", monospace;
-  font-variant-ligatures: contextual;
-}
+html { font-size: 11pt; }
+body { max-width: 46rem; margin: 2rem auto; padding: 0 1rem; font-family: var(--serif); line-height: 1.45; color: #000; background: #fff; }
 
-code {
-  font-size: 0.92em;
-  padding: 0.1em 0.3em;
-  border-radius: 3px;
-  background: #f5f5f7;
-}
+h1, h2, h3, h4, h5, th, .notice h2 { font-family: var(--sans); line-height: 1.25; }
+h1 { font-family: "Nise Sega Saturn", var(--sans); font-size: 2rem; margin-top: 0; }
+h2 { font-size: 1.45rem; margin-top: 2.2rem; padding-bottom: 0.2rem; border-bottom: 1.5px solid #000; break-before: page; }
+h2:first-of-type { break-before: auto; }
+h3 { font-size: 1.15rem; margin-top: 1.6rem; }
+h4 { font-size: 1rem; margin: 1.4rem 0 0.2rem; text-decoration: underline; }
+h2, h3, h4 { break-after: avoid; }
 
-pre {
-  padding: 0.9rem 1rem;
-  overflow-x: auto;
-  border-radius: 4px;
-  background: #f5f5f7;
-  font-size: 0.88rem;
-  line-height: 1.45;
-}
+code, pre, kbd, samp { font-family: "FiraCode-VF", monospace; font-weight: 400; font-variant-ligatures: contextual; }
+code { font-size: 0.86em; }
+pre { padding: 0.6rem 0.8rem; background: #f3f3f3; border: 1px solid #ccc; font-size: 0.78rem; line-height: 1.4;
+      white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; }
+pre code { font-size: 1em; }
 
-pre code {
-  padding: 0;
-  background: none;
-  font-size: 1em;
-}
+table { width: 100%; margin: 1rem 0; border-collapse: collapse; font-family: var(--sans); font-size: 0.82rem; break-inside: auto; }
+tr { break-inside: avoid; }
+th, td { padding: 0.3rem 0.5rem; border: 1px solid #000; text-align: left; vertical-align: top; }
+th { background: #e6e6e6; }
+td code, th code { font-size: 0.9em; }
 
-table {
-  width: 100%;
-  margin: 1rem 0;
-  border-collapse: collapse;
-  font-size: 0.95rem;
-}
+blockquote { margin: 1rem 0; padding: 0.4rem 1rem; border: 1.5px solid #000; background: #fafafa; font-size: 0.95em; break-inside: avoid; }
+blockquote p { margin: 0.3rem 0; }
 
-th, td {
-  padding: 0.4rem 0.6rem;
-  border: 1px solid #d2d2d7;
-  text-align: left;
-  vertical-align: top;
-}
+img { display: block; max-width: 100%; margin: 1.2rem auto 0.3rem; break-inside: avoid; }
+p > img + em { display: block; margin-bottom: 1.2rem; font: bold 0.85rem var(--sans); font-style: normal; text-align: center; }
 
-th {
-  background: #f5f5f7;
-}
+a { color: #000; }
+@media screen { a { color: #0b3d91; } }
+ul, ol { padding-left: 1.6rem; }
 
-blockquote {
-  margin: 1rem 0;
-  padding: 0.2rem 1rem;
-  border-left: 3px solid #86868b;
-  color: #424245;
-}
+/* General notice page, as in the ST-series manuals */
+.notice { break-after: page; }
+.notice h1 { font-size: 2.4rem; margin-bottom: 0.2rem; }
+.notice .sub { font: bold 1.1rem var(--sans); margin-bottom: 2rem; }
+.notice h2 { border: 0; break-before: auto; text-decoration: underline; font-size: 1.1rem; }
+.notice ol { font-size: 0.92rem; }
 
-img, svg {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  margin: 1.5rem auto;
-}
-
-a {
-  color: #0b57d0;
-}
+/* Watermark and line art repeat on every printed page */
+body::before { content: "NOT CONFIDENTIAL DO WHAT U WANT :D"; position: fixed; z-index: -1; left: 50%; top: 48%;
+  width: 150%; transform: translate(-50%, -50%) rotate(-52deg); text-align: center; white-space: nowrap;
+  font: bold 46pt var(--sans); letter-spacing: 0.04em; color: rgba(0, 0, 0, 0.07); pointer-events: none; }
+body::after { content: ""; position: fixed; z-index: -1; right: 0; bottom: 0; width: 84px; height: 84px;
+  background: url("../art/MetalSketch.png") no-repeat right bottom / contain; mix-blend-mode: multiply; pointer-events: none; }
+@media print { body { margin: 0; max-width: none; padding: 0; } body::after { right: -0.4in; bottom: -0.55in; width: 96px; height: 96px; } }

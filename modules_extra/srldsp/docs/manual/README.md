@@ -1,36 +1,32 @@
 # srldsp programmer's manuals
 
-Two manuals, one for each of the Saturn's DSPs. Both follow the layout of SGL's manual: an overview of the hardware, a getting-started guide, a reference entry for every instruction or field, a programming guide, and appendices.
+Two manuals, one for each of the Saturn's DSPs, written for the v4 srldsp language ([syntax.md](../syntax.md)). They are typeset after SEGA's ST-series manuals: Palatino text, Helvetica headings, a general notice page, numbered figures, the page number at the bottom left, and a diagonal watermark.
 
 | Manual | Chip | Dialect | Read it for |
 | --- | --- | --- | --- |
-| [SCU DSP](scu-dsp.md) ([HTML](scu-dsp.html)) | SCU DSP, in the System Control Unit | `.udsp` and `.asm` | 3D transforms, division and other fixed-point code on the SCU |
-| [SCSP DSP](scsp-dsp.md) ([HTML](scsp-dsp.html)) | SCSP DSP, in the sound chip | `.sdsp` | sound-RAM effects and AVR stream kernels |
+| [SCU DSP](scu-dsp.md) ([HTML](scu-dsp.html), [PDF](scu-dsp.pdf)) | SCU DSP, in the System Control Unit | `.udsp` and `.asm` | 3D transforms, division and other fixed-point code on the SCU |
+| [SCSP DSP](scsp-dsp.md) ([HTML](scsp-dsp.html), [PDF](scsp-dsp.pdf)) | SCSP DSP, in the sound chip | `.sdsp` | sound-RAM effects and AVR stream kernels |
 
 ## Status
 
-Both manuals describe the code on `main` as of this change.
+Both manuals describe the code at PR 11 (v4 syntax). Every complete example was checked with `srldspc`.
 
 - SCU: the assembler, the simulator, `srldspc run` and the Saturn-side loader are in. Nothing has run on hardware yet, and the manual marks each unverified point.
-- SCSP: the `steps` layer and the kernel layer are in. The `avrBeginKernel` driver and audio `effect` blocks are planned. The manual says so where it matters.
+- SCSP: the `steps` layer and the kernel layer are in. The `avrBeginKernel` driver, `run` for kernels and audio `effect` blocks are planned. The manual says so where it matters.
 
 ## Files
 
 - `scu-dsp.md`, `scsp-dsp.md`: the source text, in GitHub-flavoured Markdown.
-- `scu-dsp.html`, `scsp-dsp.html`: the same text as HTML, with code set in FiraCode-VF.
-- `diagrams/`: block diagrams. The `.svg` file is the source. The `.png` file is rendered from it at 2x, with FiraCode-VF.
-- `fonts/FiraCode-VF.ttf`: Fira Code, licensed under the SIL Open Font License 1.1 (copyright 2014 to 2021, The Fira Code Project Authors). The licence allows redistribution.
-- `style/manual.css`: the stylesheet for the HTML files.
+- `scu-dsp.html`, `scsp-dsp.html`, `scu-dsp.pdf`, `scsp-dsp.pdf`: the typeset output. Built by `build.sh`.
+- `diagrams/`: figures. Each `.svg` is the source and each `.png` is rendered from it at 2x. Code in diagrams is set in Intel One Mono.
+- `style/manual.css`: page layout, fonts, the watermark and the corner line art. `style/cover-*.html`: the general notice pages.
+- `fonts/`: Fira Code (code in the text) and Intel One Mono (code in diagrams), both SIL Open Font License 1.1, and NiseSegaSaturnU for the cover title. The license of NiseSegaSaturnU is not stated in the font file.
+- `art/MetalSketch.png`: the line art printed in the bottom corner of each page.
 
-## Rebuild the HTML
+## Rebuild
 
-Run these from this folder after you edit a manual. Pandoc is needed.
-
-```
-pandoc -f gfm -t html5 -s --css style/manual.css --metadata pagetitle="SCU DSP programmer's manual" scu-dsp.md -o scu-dsp.html
-pandoc -f gfm -t html5 -s --css style/manual.css --metadata pagetitle="SCSP DSP programmer's manual" scsp-dsp.md -o scsp-dsp.html
-```
+Run `./build.sh` from this folder after you edit a manual. It needs pandoc, and node with Playwright for the PDFs. `NO_PDF=1 ./build.sh` builds the HTML only.
 
 ## Sources
 
-The SEGA documents the manuals were checked against are marked confidential. The manuals describe the hardware in their own words and cite section numbers. They do not reproduce SEGA's tables or figures.
+The manuals draw on SEGA's technical documents (ST-069, ST-070, ST-097, ST-124, ST-129, ST-151, ST-240-A, ST-240-B and their addenda, and technical bulletin 51). These documents have been public for years and the owner confirmed that portions may be copied. Copied text is marked as SEGA's and cites its source.
