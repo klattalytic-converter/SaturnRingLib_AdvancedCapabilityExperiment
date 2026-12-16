@@ -1,3 +1,2 @@
 // expect: unknown name
-target scsp;
-steps { step @0 in = mixs[NOPE]; }
+steps { @0 in = mixs[NOPE] }

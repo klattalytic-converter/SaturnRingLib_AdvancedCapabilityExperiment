@@ -1,4 +1,4 @@
-// A literal coefficient and an output shift: o = 2 * (0.375 * x - 0.25 * y), written with 'shift x2clamp'.
-kernel half(in x: i16, in y: i16, out o: i16) {
-    o = 0.375 * x - 0.25 * y shift x2clamp;
+// A literal coefficient and an output shift: o = 2 * (0.375 * x - 0.25 * y), written with '|> x2clamp'.
+kernel half(x: i16, y: i16) -> o: i16 {
+    o = 0.375 * x - 0.25 * y |> x2clamp
 }

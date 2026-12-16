@@ -1,7 +1,6 @@
 // Halves MIXS[0] and sends it to EFREG[0]. An impulse of 32767 must come out as 16383.
-target scsp;
-coef half = 0.5;
+coef half = 0.5
 steps {
-    step @0 in = mixs[0], acc = in * half;
-    step @1 efreg[0] += out;
+    @0 in = mixs[0], acc = in * half
+    @1 efreg[0] += out
 }

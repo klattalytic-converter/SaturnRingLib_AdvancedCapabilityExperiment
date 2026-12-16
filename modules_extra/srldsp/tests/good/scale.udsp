@@ -1,8 +1,8 @@
 // Multiplies 16 words in work RAM by 3, in place. The SH-2 patches ADDR (the byte address divided by 8, the same trick
 // winder uses) before the program is loaded; the default is the start of high work RAM.
-const COUNT = 16;
-const SCALE = 3;
-const ADDR = 0xC00000;
+const COUNT = 16
+const SCALE = 3
+const ADDR = 0xC00000
 
 asm {
         clr a

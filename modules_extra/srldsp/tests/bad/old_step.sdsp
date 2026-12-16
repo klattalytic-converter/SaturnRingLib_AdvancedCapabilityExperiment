@@ -1,0 +1,2 @@
+// expect: 'step' is gone
+steps { step @0 in = mixs[0] }

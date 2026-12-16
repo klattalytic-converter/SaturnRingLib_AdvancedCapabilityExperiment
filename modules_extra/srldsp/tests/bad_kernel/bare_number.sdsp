@@ -1,2 +1,2 @@
 // expect: a bare number is not a term
-kernel k(in x: i16, out o: i16) { o = 0.5 * x + 3; }
+kernel k(x: i16) -> o: i16 { o = 0.5 * x + 3 }

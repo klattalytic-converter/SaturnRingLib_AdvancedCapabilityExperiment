@@ -1,3 +1,3 @@
 // expect: one kernel per file
-kernel k(in x: i16, out o: i16) { o = 0.5 * x; }
-kernel j(in x: i16, out o: i16) { o = 0.5 * x; }
+kernel k(x: i16) -> o: i16 { o = 0.5 * x }
+kernel j(x: i16) -> o: i16 { o = 0.5 * x }

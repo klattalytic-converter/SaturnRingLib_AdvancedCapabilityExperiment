@@ -1,3 +1,2 @@
 // expect: memory operation is set twice
-target scsp;
-steps { step @1 mrd madrs[0], mwt madrs[1]; }
+steps { @1 mrd madrs[0], mwt madrs[1] }

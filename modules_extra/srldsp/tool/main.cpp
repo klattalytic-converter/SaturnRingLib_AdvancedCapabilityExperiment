@@ -41,10 +41,14 @@ void usage(FILE *f)
         "  srldspc disasm FILE.exb [-o FILE.sdsp]\n"
         "  srldspc run    FILE.sdsp|FILE.exb [--in in.wav] [--out out.wav] [--impulse] [--tail SECONDS]\n"
         "  srldspc report FILE.sdsp               resources and lane counts of a kernel\n"
+        "SCSP source (.sdsp): name \"x\", ring 16k, hdr[n] = v, const N = e, coef NAME [@ n] = v, madrs NAME [@ n] = v,\n"
+        "  steps { @N fields | fields | raw WORD | nop N | align odd }. One line per step; ';' also ends one.\n"
+        "  asm { } is SCU code: it belongs in a .udsp file.\n"
         "SCU dialect: FILE.udsp or FILE.asm (scu-dsp-asm source), and FILE.bin for disasm\n"
         "  srldspc check|report|build|run FILE.udsp      build writes NAME.bin, NAME.lst, NAME.udsp.h\n"
         "  run options: --mem BASE[:BYTES] (default 0x06000000:0x100000)  --load ADDR:FILE  --dump ADDR:BYTES:FILE  --ram BANK:START:COUNT  --max N\n"
-        "options: -D NAME=VALUE   define a constant     --nofl-bit 8|15   NOFL bit of the MPRO word (default 8)\n"
+        "options: -D NAME=VALUE   set a constant; it overrides a source const\n"
+        "         --nofl-bit 8|15 NOFL bit of the MPRO word (default 8)\n"
         "         -q              hide warnings\n",
         f);
 }

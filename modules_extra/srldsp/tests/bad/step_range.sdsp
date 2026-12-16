@@ -1,3 +1,2 @@
 // expect: out of range
-target scsp;
-steps { step @200 in = mixs[0]; }
+steps { @200 in = mixs[0] }

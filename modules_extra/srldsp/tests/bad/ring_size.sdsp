@@ -1,3 +1,2 @@
 // expect: ring size must be
-target scsp;
-ring 12k;
+ring 12k

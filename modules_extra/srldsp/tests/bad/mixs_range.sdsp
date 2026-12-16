@@ -1,3 +1,2 @@
 // expect: MIXS index 16 is out of range
-target scsp;
-steps { step @0 in = mixs[16]; }
+steps { @0 in = mixs[16] }
