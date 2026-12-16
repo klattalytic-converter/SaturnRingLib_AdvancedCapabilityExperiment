@@ -21,132 +21,135 @@
       vertical-align: middle;
     }
     .display.math{display: block; text-align: center; margin: 0.5rem auto;}
-    /* CSS for syntax highlighting */
-    pre > code.sourceCode { white-space: pre; position: relative; }
-    pre > code.sourceCode > span { line-height: 1.25; }
-    pre > code.sourceCode > span:empty { height: 1.2em; }
-    .sourceCode { overflow: visible; }
-    code.sourceCode > span { color: inherit; text-decoration: inherit; }
-    div.sourceCode { margin: 1em 0; }
-    pre.sourceCode { margin: 0; }
-    @media screen {
-    div.sourceCode { overflow: auto; }
-    }
-    @media print {
-    pre > code.sourceCode { white-space: pre-wrap; }
-    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-    }
-    pre.numberSource code
-      { counter-reset: source-line 0; }
-    pre.numberSource code > span
-      { position: relative; left: -4em; counter-increment: source-line; }
-    pre.numberSource code > span > a:first-child::before
-      { content: counter(source-line);
-        position: relative; left: -1em; text-align: right; vertical-align: baseline;
-        border: none; display: inline-block;
-        -webkit-touch-callout: none; -webkit-user-select: none;
-        -khtml-user-select: none; -moz-user-select: none;
-        -ms-user-select: none; user-select: none;
-        padding: 0 4px; width: 4em;
-        color: #aaaaaa;
-      }
-    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
-    div.sourceCode
-      {   }
-    @media screen {
-    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
-    }
-    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
-    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
-    code span.at { color: #7d9029; } /* Attribute */
-    code span.bn { color: #40a070; } /* BaseN */
-    code span.bu { color: #008000; } /* BuiltIn */
-    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
-    code span.ch { color: #4070a0; } /* Char */
-    code span.cn { color: #880000; } /* Constant */
-    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
-    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
-    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
-    code span.dt { color: #902000; } /* DataType */
-    code span.dv { color: #40a070; } /* DecVal */
-    code span.er { color: #ff0000; font-weight: bold; } /* Error */
-    code span.ex { } /* Extension */
-    code span.fl { color: #40a070; } /* Float */
-    code span.fu { color: #06287e; } /* Function */
-    code span.im { color: #008000; font-weight: bold; } /* Import */
-    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
-    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
-    code span.op { color: #666666; } /* Operator */
-    code span.ot { color: #007020; } /* Other */
-    code span.pp { color: #bc7a00; } /* Preprocessor */
-    code span.sc { color: #4070a0; } /* SpecialChar */
-    code span.ss { color: #bb6688; } /* SpecialString */
-    code span.st { color: #4070a0; } /* String */
-    code span.va { color: #19177c; } /* Variable */
-    code span.vs { color: #4070a0; } /* VerbatimString */
-    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
   </style>
   <link rel="stylesheet" href="style/manual.css" />
 </head>
 <body>
-<h1 id="scsp-dsp-programmers-manual-srldsp-sdsp-dialect">SCSP DSP
-programmer's manual (srldsp .sdsp dialect)</h1>
-<p>This manual explains how to write programs for the Saturn's sound DSP
-(the effect processor inside the SCSP) with the srldsp
-<code>.sdsp</code> dialect and the <code>srldspc</code> tool.</p>
+<section class="notice">
+<h1>SCSP DSP programmer's manual</h1>
+<p class="sub">srldsp, SaturnRingLib AdvancedCapabilityExperiment</p>
+<h2>General notice</h2>
+<ol>
+<li>This document is not confidential. Copy it, change it, and pass it on.</li>
+<li>It may contain technical inaccuracies or typographical errors. Where something is unverified on hardware, the text says so.</li>
+<li>Portions are taken from SEGA's public technical documents. Each one is marked as SEGA's and names its source. SEGA owns those documents and the trademarks they use. This manual is not affiliated with or endorsed by SEGA.</li>
+<li>No license is granted by implication under any patents, copyrights or trademarks of SEGA Enterprises, Ltd.</li>
+<li>Examples are meant to show how the hardware and the srldsp tool behave. They carry no warranty.</li>
+<li>The code fonts are Fira Code and Intel One Mono, both under the SIL Open Font License 1.1.</li>
+</ol>
+</section>
+<h1 id="scsp-dsp-programmers-manual-srldsp-sdsp-dialect-v4-syntax">SCSP
+DSP programmer's manual (srldsp .sdsp dialect, v4 syntax)</h1>
+<p>This manual explains how to write programs for the Saturn's sound
+DSP, the effect processor inside the SCSP, with the srldsp
+<code>.sdsp</code> dialect and the <code>srldspc</code> tool. It covers
+the v4 syntax: types pick storage, statements end at a newline, kernels
+take <code>let</code>, <code>fn</code>, <code>|&gt;</code>,
+<code>if</code> and <code>match</code>, and step programs drop
+<code>target</code>, <code>step</code> and <code>;</code>.</p>
 <blockquote>
 <p><strong>Status:</strong> The repo implements two layers of the
 dialect. The <code>steps { }</code> layer (S1) writes one DSP step per
-statement; <code>srldspc</code> checks it, builds EXB images,
-disassembles EXB images and runs them on a host model. The
-<code>kernel</code> layer (S2) compiles sums of coefficient-times-input
-terms into a lane that avr's lane builder (<code>avrKernelBuild</code>)
-replicates. Both layers are merged (commits <code>3af3b17</code> and
-<code>5daf701</code>). Still planned: S2b, the avr driver call that
-starts a kernel from game code (<code>avrBeginKernel</code>, not in the
-repo yet), <code>run</code> for kernels (<code>srldspc run</code>
-answers "run does not take a kernel yet") and a Saturn sample; S3, audio
-<code>effect</code> blocks (the checker answers "unknown declaration
-'effect'"). Nothing in this manual has run on a Saturn.</p>
+line; <code>srldspc</code> checks it, builds EXB images, disassembles
+EXB images and runs them on a host model. The <code>kernel</code> layer
+(S2) compiles sums of coefficient-times-input terms into a lane that
+avr's lane builder (<code>avrKernelBuild</code>) replicates. The v4
+syntax is in commit <code>bfcefa5</code> (PR 11); every complete example
+in this manual was checked with <code>srldspc.sh</code> at that commit.
+Still planned: S2b, the avr driver call that starts a kernel from game
+code (<code>avrBeginKernel</code>), <code>run</code> for kernels
+(<code>srldspc run</code> answers "run does not take a kernel yet") and
+a Saturn sample; S3, audio <code>effect</code> blocks (the checker
+answers "unknown declaration 'effect'"). Nothing in this manual has run
+on a Saturn.</p>
 </blockquote>
 <h2 id="contents">Contents</h2>
 <ol type="1">
-<li><a href="#overview-and-hardware-model">Overview and hardware
+<li><a href="#1-overview-and-hardware-model">Overview and hardware
 model</a></li>
-<li><a href="#getting-started">Getting started</a></li>
-<li><a href="#language-reference-the-steps-layer">Language reference:
+<li><a href="#2-language-design">Language design</a></li>
+<li><a href="#3-getting-started">Getting started</a></li>
+<li><a href="#4-language-reference-the-steps-layer">Language reference:
 the steps layer</a></li>
-<li><a href="#language-reference-the-kernel-layer">Language reference:
+<li><a href="#5-language-reference-the-kernel-layer">Language reference:
 the kernel layer</a></li>
-<li><a href="#instruction-and-bit-reference">Instruction and bit
+<li><a href="#6-worked-example-fn-pipelines-and-match">Worked example:
+fn, pipelines and match</a></li>
+<li><a href="#7-instruction-and-bit-reference">Instruction and bit
 reference</a></li>
-<li><a href="#programming-guide">Programming guide</a></li>
-<li><a href="#saturn-integration-and-the-avr-interface">Saturn
+<li><a href="#8-programming-guide">Programming guide</a></li>
+<li><a href="#9-sound-ram-layout-and-ring-placement">Sound RAM layout
+and ring placement</a></li>
+<li><a href="#10-sega-effect-modules-and-sgls-exb-images">SEGA effect
+modules and SGL's EXB images</a></li>
+<li><a href="#11-saturn-integration-and-the-avr-interface">Saturn
 integration and the avr interface</a></li>
-<li><a href="#hardware-and-simulator-status">Hardware and simulator
+<li><a href="#12-hardware-and-simulator-status">Hardware and simulator
 status</a></li>
-<li><a href="#pitfalls-and-faq">Pitfalls and FAQ</a></li>
-<li><a href="#appendix-a-complete-field-table">Appendix A: complete
+<li><a href="#13-troubleshooting">Troubleshooting</a></li>
+<li><a href="#appendix-a-v4-quick-reference">Appendix A: v4 quick
+reference</a></li>
+<li><a href="#appendix-b-complete-field-table">Appendix B: complete
 field table</a></li>
-<li><a href="#appendix-b-checker-errors-and-warnings">Appendix B:
-checker errors and warnings</a></li>
 <li><a href="#appendix-c-exb-image-layout">Appendix C: EXB image
 layout</a></li>
+<li><a href="#appendix-d-migrating-from-the-old-syntax">Appendix D:
+migrating from the old syntax</a></li>
 </ol>
-<h2 id="overview-and-hardware-model">Overview and hardware model</h2>
+<h2 id="1-overview-and-hardware-model">1. Overview and hardware
+model</h2>
 <h3 id="sources-for-the-hardware-facts">Sources for the hardware
 facts</h3>
-<p>The SEGA documents used for this manual describe the DSP from the
-outside. The SCSP/DSP Effect Module Specifications (ST-069) list the
-effect modules SEGA planned, with their step counts and delay RAM sizes.
-The DSP Linker User's Manual (ST-070) covers the SCSP DSP, not the SCU
-DSP: it is a Macintosh or Windows tool that links those effect modules
-into one DSP microprogram and downloads it to an SCSP development board
-over SCSI (DSP Linker User's Manual 1). Neither document gives the step
-word layout or register widths.</p>
-<p>The register-level model in this manual therefore comes from the
-repo: the bit positions in <code>tool/scsp.cpp</code> (which match
-libavr's <code>DSP_*_SHIFT</code> constants) and the host model
+<p>SEGA's documents describe the SCSP DSP from the outside. This manual
+quotes them where they help and marks each quotation as SEGA's, with the
+document number and section or page. These documents are no longer
+confidential.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Document</th>
+<th>Title</th>
+<th>What it gives this manual</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>ST-069</td>
+<td>SCSP/DSP Effect Module Specifications (Tentative), Ver. 1.00,
+Yamaha, 9/3/93</td>
+<td>The effect modules SEGA planned, with step counts and delay RAM
+sizes</td>
+</tr>
+<tr class="even">
+<td>ST-070</td>
+<td>DSP Linker User's Manual</td>
+<td>The Linker that joins those modules into one DSP program and writes
+EXB files</td>
+</tr>
+<tr class="odd">
+<td>ST-TECH-51</td>
+<td>Sega Saturn Technical Bulletin #51, January 22, 1997</td>
+<td>Rules for stopping and resetting the 68000 sound CPU</td>
+</tr>
+<tr class="even">
+<td>ST-097</td>
+<td>SCU User's Manual</td>
+<td>The SH-2 address of the sound region and the SCSP interrupt</td>
+</tr>
+<tr class="odd">
+<td>ST-151</td>
+<td>Sega Saturn Software Development Standards, SOA version 2.0</td>
+<td>Sound requirements a game must meet</td>
+</tr>
+</tbody>
+</table>
+<p>The ST-070 Linker runs on a Macintosh or Windows machine and
+downloads its program to an SCSP development board over SCSI (ST-070,
+chapter 1, "Overview" and "Installation"). None of these documents gives
+the step word layout or register widths. The register-level model in
+this manual comes from the repo: the bit positions in
+<code>tool/scsp.cpp</code>, which match libavr's
+<code>DSP_*_SHIFT</code> constants, and the host model
 <code>modules_extra/avr/test/scspdsp_sim.c</code>, which follows MAME's
 <code>scspdsp.cpp</code>. Where this manual says "the model", it means
 that file.</p>
@@ -156,20 +159,66 @@ sample</h3>
 kHz, it runs all 128 steps in order, then decrements its ring counter
 DEC by 1. Each step is one 64-bit word. A step that is all zeros stores
 nothing, but it still computes a new ACC (see <a
-href="#the-acc-and-the-shifter">the ACC and the shifter</a>).</p>
-<p>On the SH-2 side the program and its tables are SCSP registers: COEF
-at <code>0x25B00700</code>, MADRS at <code>0x25B00780</code> and MPRO at
-<code>0x25B00800</code> to <code>0x25B00BFF</code>
-(<code>avr/src/avr_hw.h</code>). The ring buffer settings are in the RBC
-register at <code>0x25B00402</code>.</p>
+href="#the-acc-and-the-shifter">The ACC and the shifter</a>).</p>
+<p>The program, its tables and the ring settings are SCSP registers. The
+SH-2 and the 68000 see them at different addresses:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Block</th>
+<th>SH-2 address</th>
+<th>68000 address</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Sound RAM</td>
+<td><code>0x25A00000</code></td>
+<td><code>0x000000</code></td>
+<td>512 KB</td>
+</tr>
+<tr class="even">
+<td>RBC (RBP in bits 0 to 5, RBL in bits 7 and 8)</td>
+<td><code>0x25B00402</code></td>
+<td><code>0x100402</code></td>
+<td>16 bits</td>
+</tr>
+<tr class="odd">
+<td>COEF 0 to 63</td>
+<td><code>0x25B00700</code></td>
+<td><code>0x100700</code></td>
+<td>128 bytes</td>
+</tr>
+<tr class="even">
+<td>MADRS 0 to 31</td>
+<td><code>0x25B00780</code></td>
+<td><code>0x100780</code></td>
+<td>64 bytes</td>
+</tr>
+<tr class="odd">
+<td>MPRO steps 0 to 127</td>
+<td><code>0x25B00800</code> to <code>0x25B00BFF</code></td>
+<td><code>0x100800</code></td>
+<td>1024 bytes</td>
+</tr>
+</tbody>
+</table>
+<p>The SH-2 addresses come from <code>avr/src/avr_hw.h</code>, the 68000
+base <code>0x100000</code> from <code>avr/68k/avr_68k.c</code>, and the
+RBC bit layout from the model. SEGA's SCU manual lists the whole sound
+region at <code>0x25A00000</code> to <code>0x25B00EE4</code>, "about 1
+Mbyte" (SEGA, ST-097, Figure 1.3). Sound RAM is 512 KB only after the
+MEM4MB bit (bit 9) of the MVOL register at <code>0x25B00400</code> is
+set, as <code>avrInit</code> does.</p>
 <h3 id="inputs-and-outputs">Inputs and outputs</h3>
 <p><img src="diagrams/scsp-dsp-blocks.png"
-alt="SCSP DSP step block diagram" /></p>
-<p>The diagram is schematic and not to scale. Its SVG source is
-<code>diagrams/scsp-dsp-blocks.svg</code>. In words, each step selects
-one input value (INPUTS) from three buses, multiplies an X operand by a
-Y operand, adds a B operand into ACC, and can store the previous step's
-ACC, after the shifter, into several destinations.</p>
+alt="SCSP DSP step block diagram" /> <em>Figure 1. One DSP step: input
+select, multiply-add, shifter and stores</em></p>
+<p>Each step selects one input value (INPUTS) from three buses,
+multiplies an X operand by a Y operand, adds a B operand into ACC, and
+can store the previous step's ACC, after the shifter, into several
+destinations.</p>
 <table>
 <thead>
 <tr class="header">
@@ -229,15 +278,20 @@ written with <code>+=</code> only</td>
 <p>The input select field (IRA) picks MEMS 0 to 31, MIXS 0 to 15 or EXTS
 0 or 1. Sound slots reach MIXS through each slot's DSP send; calypone
 exposes this as <code>pcm_set_dsp_send(n, mixer_input, level)</code>,
-and <code>dsp_set_effect_level(output, level, pan)</code> routes EFREG
-to the mix. MIXS can also hold a control signal: the Linker's "modulator
-input buffer" feeds a slot's EG or LFO waveform into a DSP input so an
-effect can use it as a modulator (DSP Linker User's Manual 4). SEGA's
+with <code>mixer_input</code> 0 to 15 and <code>level</code> 0 to 7.
+<code>dsp_set_effect_level(output, level, pan)</code> routes EFREG
+<code>output</code> (0 to 15) to the mix, with <code>level</code> 0 to 7
+and <code>pan</code> 0 to 31.</p>
+<p>MIXS can also carry a control signal. The Linker calls this the
+modulator input buffer: "a buffer used for incorporating the wave forms
+created by the SCSP sound source (SoundSlotEG/LFO) or sound CPU
+(SoftwareEG/LFO) into the DSP as LFO or EG" (SEGA, ST-070, chapter 4,
+"Specifying the Modulator Input Buffer", page 20). SEGA's
 <code>VC_PS.EXB</code> reads MIXS 6 to 9 that way.</p>
-<p>SEGA's <code>VC_PS.EXB</code> (by its name, voice cancel and pitch
-shift) reads EXTS 0 and 1 as its stereo source. That fits the usual
-description of EXTS as the CD audio input, but no SEGA source used here
-states it.</p>
+<p>The avr README calls EXTS the CD-DA input, and SEGA's
+<code>VC_PS.EXB</code>, <code>SURROUND.EXB</code> and
+<code>3BANDANA.EXB</code> read EXTS 0 and 1 as a stereo source. None of
+the SEGA documents listed earlier states it.</p>
 <h3 id="temp-rotates-once-per-sample">TEMP rotates once per sample</h3>
 <p>The model addresses TEMP as <code>(n + DEC) &amp; 0x7F</code>. Within
 one sample, <code>temp[n]</code> is one fixed register. Across samples
@@ -262,9 +316,22 @@ bits) sets its size to 8K, 16K, 32K or 64K words. Because DEC counts
 down, a word written at <code>DEC + a</code> is read at
 <code>DEC + b</code> exactly <code>b - a</code> samples later. With
 TABLE set, the address no longer follows DEC; avr's programs use that to
-read arrays at fixed addresses.</p>
-<p>Memory steps work only on odd step numbers. The model ignores MRD and
-MWT on even steps.</p>
+read arrays at fixed addresses. <a
+href="#9-sound-ram-layout-and-ring-placement">Chapter 9</a> covers where
+to put the ring.</p>
+<h3 id="memory-steps-and-the-read-latch">Memory steps and the read
+latch</h3>
+<p>Memory steps work only on odd step numbers; the model ignores MRD and
+MWT on even steps. An MRD fills a read latch at the end of its step. A
+later step copies the latch into MEMS with <code>mems[k] = mem</code>
+(the IWT bit), and only then can a step select the value as INPUTS.</p>
+<p><img src="diagrams/scsp-step-timing.png" alt="MRD to IWT timing" />
+<em>Figure 2. An MRD on an odd step, the latched read, and the MEMS
+write at least 2 steps later</em></p>
+<p>srldspc asks for at least 2 steps between an MRD and its
+<code>mems[k] = mem</code>, as Figure 2 shows. The model delivers the
+word 1 step after the MRD; see <a href="#timing-rules">Timing rules</a>
+for why the checker keeps 2.</p>
 <h3 id="the-acc-and-the-shifter">The ACC and the shifter</h3>
 <p>Every step computes <code>ACC = X * Y &gt;&gt; 12 + B</code>:</p>
 <ul>
@@ -301,8 +368,152 @@ shifter output.</li>
 <p>In the float format a zero word unpacks to +0.5 of full scale, not to
 silence. Which MPRO bit is NOFL is not settled: bit 8 in Mednafen,
 Yabause and libavr (the default here), bit 15 in MAME. See <a
-href="#the-nofl-bit-question">the NOFL bit question</a>.</p>
-<h2 id="getting-started">Getting started</h2>
+href="#the-nofl-bit-question">The NOFL bit question</a>.</p>
+<h2 id="2-language-design">2. Language design</h2>
+<p>srldsp makes one promise: you can read the cost of a program from its
+source. Every construct either becomes a fixed set of DSP steps or
+disappears before the scheduler sees it. Nothing allocates behind your
+back, and <code>report</code> and the <code>.lst</code> file show every
+step, COEF, MADRS and MEMS slot a program uses. The rules in this
+chapter come from the v4 design (<code>docs/syntax.md</code>, section
+1).</p>
+<h3 id="what-folds-at-compile-time-and-what-costs-steps">What folds at
+compile time and what costs steps</h3>
+<p>In a steps program the rule is short: one line is one step. In a
+kernel, cost follows from terms, inputs and outputs:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Construct</th>
+<th>At compile time</th>
+<th>On the DSP, per lane</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>const</code>, <code>-D NAME=VALUE</code></td>
+<td>Folds to a number</td>
+<td>Nothing</td>
+</tr>
+<tr class="even">
+<td><code>for i in a..b { }</code></td>
+<td>Unrolls, at most 4,096 iterations in a file</td>
+<td>The steps of each copy</td>
+</tr>
+<tr class="odd">
+<td><code>let x = e</code></td>
+<td>Binds <code>x</code> to a number or a sum of terms</td>
+<td>Nothing by itself. Each use of <code>x</code> emits its terms
+again</td>
+</tr>
+<tr class="even">
+<td><code>fn f(...) = e</code>, <code>x |&gt; f(a)</code></td>
+<td>Inlines the body at each call</td>
+<td>The terms of the body</td>
+</tr>
+<tr class="odd">
+<td><code>if</code>, <code>match</code></td>
+<td>Picks one branch; the other is never checked</td>
+<td>The terms of the chosen branch</td>
+</tr>
+<tr class="even">
+<td><code>|&gt; x2clamp</code> (last stage)</td>
+<td>Sets the output's shift mode</td>
+<td>Nothing extra: SHIFT is a field of the output's MWT step</td>
+</tr>
+<tr class="odd">
+<td>A term, <code>c * x</code></td>
+<td>A literal <code>c</code> takes one shared COEF slot per distinct
+value</td>
+<td>One multiply-add step</td>
+</tr>
+<tr class="even">
+<td>A <code>coef</code> alone</td>
+<td>Becomes the coef times avr's constant word</td>
+<td>One multiply-add step</td>
+</tr>
+<tr class="odd">
+<td>An input element</td>
+<td></td>
+<td>One MRD and one <code>mems[k] = mem</code>, one MADRS, one MEMS</td>
+</tr>
+<tr class="even">
+<td>An output element</td>
+<td></td>
+<td>One MWT step, one MADRS</td>
+</tr>
+<tr class="odd">
+<td>A <code>coef</code> element</td>
+<td></td>
+<td>One COEF</td>
+</tr>
+<tr class="even">
+<td>A <code>shared coef</code> element</td>
+<td></td>
+<td>One COEF for all lanes together</td>
+</tr>
+</tbody>
+</table>
+<p>Two consequences follow. A <code>let</code> is a name, not a
+register: <code>h + h</code> with <code>let h = 0.25 * x</code> costs
+two multiply-add steps. And a parameter the body never uses still costs
+its MADRS, MEMS or COEF slots, because the signature, not the body, sets
+the lane's memory layout.</p>
+<h3 id="a-type-says-where-the-data-lives">A type says where the data
+lives</h3>
+<p><code>i16</code> is a stream element in sound RAM, <code>coef</code>
+is a COEF slot set per lane, and <code>shared coef</code> is one COEF
+slot for all lanes. Because the type says this, a kernel needs no
+<code>in</code>, <code>out</code> or <code>uniform</code> keyword:
+parameters are inputs, and outputs follow <code>-&gt;</code>. A
+<code>let</code> takes its type from the right side, since a local value
+is always a number or a sum of terms.</p>
+<p><code>shared coef</code> plays the part of the DSP Linker's global
+coefficients, "coefficient data (data stored in the coefficient RAM on
+the DSP) that may be shared among multiple Effect modules" (SEGA,
+ST-070, chapter 4, "Definition / Use / Cancellation of Global
+Coefficients", page 18). In srldsp the lanes of one kernel share
+them.</p>
+<h3 id="every-name-is-bound-once">Every name is bound once</h3>
+<p><code>let</code> is immutable and each output element is assigned
+exactly once. There is no <code>mut</code> and no reassignment, so you
+can find the one line that defines any value. The DSP has no variables
+to reassign in any case: a value lives in ACC for one step, then in
+TEMP, MEMS or sound RAM.</p>
+<h3 id="data-flows-left-to-right">Data flows left to right</h3>
+<p><code>x |&gt; f(a)</code> means <code>f(x, a)</code>, and a pipeline
+may end in a shift mode (<code>|&gt; x2clamp</code>) that sets how the
+result is stored. The pipe is an inline call and costs nothing. srldsp
+has no function values at run time, so it has no <code>&gt;&gt;</code>
+composition, currying or partial application.</p>
+<h3 id="choices-happen-at-compile-time">Choices happen at compile
+time</h3>
+<p><code>if</code> and <code>match</code> are expressions, and a block
+<code>{ let ...; e }</code> has a value. All of them fold before
+scheduling, because the SCSP DSP has no branches: every step runs every
+sample. The four shifter modes are the one built-in enumeration.</p>
+<h3 id="little-ceremony-one-spelling">Little ceremony, one spelling</h3>
+<p>A newline ends a statement, commands take arguments without
+parentheses (<code>ring 16k</code>, <code>nop 2</code>,
+<code>align odd</code>), and blocks use braces. Each bit has one
+spelling, so a source, its listing and <code>disasm</code> output read
+the same. The text <code>disasm</code> prints for a step is the text you
+write in <code>steps { }</code>.</p>
+<h3 id="what-the-language-leaves-out">What the language leaves out</h3>
+<ul>
+<li>Traits and generics. The SCSP dialect has two element types and one
+coefficient type, so there is nothing to dispatch on.</li>
+<li>Mutation and loops that run on the DSP. A step program has no jumps;
+a <code>for</code> loop always unrolls.</li>
+<li>Recursion. A <code>fn</code> is inlined, so a call to itself is
+refused.</li>
+<li>User enumerations and records. SCSP data is flat arrays and COEF
+slots; records arrive with the SCU vector types in a later stage.</li>
+<li>Nonlinear operations (<code>abs</code>, <code>min</code>,
+<code>max</code>). The shifter only saturates or wraps, and a step has
+no compare or select.</li>
+</ul>
+<h2 id="3-getting-started">3. Getting started</h2>
 <h3 id="the-srldspc-tool">The srldspc tool</h3>
 <p><code>modules_extra/srldsp/tool/srldspc.sh</code> builds
 <code>srldspc</code> on first use into <code>$SRLDSPC_CACHE</code>
@@ -311,48 +522,61 @@ href="#the-nofl-bit-question">the NOFL bit question</a>.</p>
 lists <code>MODULES_EXTRA = srldsp</code> gets <code>$(SRLDSPC)</code>
 and a pattern rule that turns <code>room.sdsp</code> into
 <code>room.sdsp.h</code>.</p>
+<p><img src="diagrams/toolchain.png" alt="srldspc toolchain" />
+<em>Figure 3. The srldspc toolchain: sources, commands and
+outputs</em></p>
+<p>The extension picks the dialect: <code>.sdsp</code> is SCSP,
+<code>.udsp</code> and <code>.asm</code> are SCU. A <code>.sdsp</code>
+file holds one step program or one kernel, never both.</p>
 <h4 id="command-check">COMMAND: check</h4>
 <p><strong>Syntax:</strong>
 <code>srldspc.sh check FILE.sdsp|FILE.exb [-D NAME=VALUE] [--nofl-bit 8|15] [-q]</code></p>
 <p><strong>Description:</strong> Parses and checks a source, or reads
 and checks an EXB image. Prints <code>FILE: ok, N of 128 steps</code>
-for a steps program, or the lane size and lane count for a kernel.
-<code>-q</code> hides warnings. Returns 1 on errors.</p>
+for a step program, or
+<code>FILE: ok, kernel NAME, N steps per lane, up to M lanes</code> for
+a kernel. <code>-q</code> hides warnings. Returns 1 on errors.</p>
 <h4 id="command-build">COMMAND: build</h4>
 <p><strong>Syntax:</strong>
-<code>srldspc.sh build FILE.sdsp -o DIR</code></p>
-<p><strong>Description:</strong> For a steps program, writes
-<code>DIR/NAME.exb</code> (1344 bytes), <code>DIR/NAME.lst</code> (step
-number, word and canonical text of every non-zero step, with its source
-line) and <code>DIR/NAME.sdsp.h</code>. The header holds
-<code>SRLDSP_NAME_DATA[1344]</code>, <code>SRLDSP_NAME_STEPS</code> and
-a <code>SrlDspImage</code> named <code>SRLDSP_NAME</code>. For a kernel,
-writes <code>NAME.lst</code> and <code>NAME.sdsp.h</code> with an
-<code>AvrKernel</code>.</p>
+<code>srldspc.sh build FILE.sdsp -o DIR [-D NAME=VALUE] [--nofl-bit 8|15]</code></p>
+<p><strong>Description:</strong> For a step program, writes
+<code>DIR/STEM.exb</code> (1344 bytes), <code>DIR/STEM.lst</code> (step
+number, word and text of every non-zero step, with its source line) and
+<code>DIR/STEM.sdsp.h</code>. The header holds
+<code>SRLDSP_STEM_DATA[1344]</code>, <code>SRLDSP_STEM_STEPS</code> and
+a <code>SrlDspImage</code> named <code>SRLDSP_STEM</code>. STEM is the
+file name without its extension, in capitals for the C names. For a
+kernel, writes <code>STEM.lst</code> and <code>STEM.sdsp.h</code> with
+an <code>AvrKernel</code> named after the kernel.</p>
 <h4 id="command-report">COMMAND: report</h4>
-<p><strong>Syntax:</strong> <code>srldspc.sh report FILE.sdsp</code></p>
+<p><strong>Syntax:</strong>
+<code>srldspc.sh report FILE.sdsp [-D NAME=VALUE]</code></p>
 <p><strong>Description:</strong> Kernels only. Prints steps, MADRS, MEMS
 and COEF per lane, the fixed cost of avr's counter, the lane count and
 the resource that stops one more lane.</p>
 <h4 id="command-run">COMMAND: run</h4>
 <p><strong>Syntax:</strong>
 <code>srldspc.sh run FILE.sdsp|FILE.exb [--in in.wav] [--out out.wav] [--impulse] [--tail SECONDS]</code></p>
-<p><strong>Description:</strong> Runs a steps program on the host model.
+<p><strong>Description:</strong> Runs a step program on the host model.
 WAV channels go to MIXS 0 and 1 (a mono file feeds both); EFREG 0 and 1
-come out as a 2-channel WAV, clamped to 16 bits. Without
+come out as a 2-channel WAV, clamped to 16 bits. A 16-bit WAV sample
+reaches the DSP as <code>sample &lt;&lt; 8</code>. Without
 <code>--in</code>, or with <code>--impulse</code>, the input is 1 second
-of silence with one sample of 32767 at the start. The default output is
-<code>NAME.out.wav</code>.</p>
+of silence with one sample of 32767 at the start and no tail. After a
+WAV input, <code>run</code> appends 1 second of silence unless
+<code>--tail</code> says otherwise. The default output is
+<code>STEM.out.wav</code>.</p>
 <blockquote>
 <p><strong>Note:</strong> <code>run</code> clears ACC, FRC_REG, Y_REG,
 ADRS_REG and the read latch at the start of every sample, as MAME does.
 If any memory step lacks <code>nofl</code>, <code>run</code> first fills
-sound RAM with the float encoding of zero.</p>
+sound RAM with the float encoding of zero. <code>run</code> feeds only
+MIXS 0 and 1, so a program that reads EXTS produces silence.</p>
 </blockquote>
 <h4 id="command-disasm">COMMAND: disasm</h4>
 <p><strong>Syntax:</strong>
 <code>srldspc.sh disasm FILE.exb [-o FILE.sdsp]</code></p>
-<p><strong>Description:</strong> Writes a steps source for an EXB image.
+<p><strong>Description:</strong> Writes a step source for an EXB image.
 Steps that no field list reproduces exactly come out as <code>raw</code>
 words, and the tool prints how many. Disassembly then <code>build</code>
 gives the same bytes for all 7 SEGA images in
@@ -361,12 +585,11 @@ gives the same bytes for all 7 SEGA images in
 <h3 id="your-first-effect-program">Your first effect program</h3>
 <p><code>tests/good/gain.sdsp</code> halves MIXS 0 and sends it to EFREG
 0:</p>
-<pre class="sdsp"><code>// Halves MIXS[0] and sends it to EFREG[0]. An impulse of 32767 must come out as 16383.
-target scsp;
-coef half = 0.5;
+<pre><code>// Halves MIXS[0] and sends it to EFREG[0]. An impulse of 32767 must come out as 16383.
+coef half = 0.5
 steps {
-    step @0 in = mixs[0], acc = in * half;
-    step @1 efreg[0] += out;
+    @0 in = mixs[0], acc = in * half
+    @1 efreg[0] += out
 }</code></pre>
 <p>Step 0 selects MIXS 0 as INPUTS and computes
 <code>ACC = INPUTS * 0.5</code>. Step 1 adds the shifted ACC of step 0
@@ -378,9 +601,13 @@ to EFREG 0. The <code>coef</code> line takes the lowest free COEF slot
 ./srldspc.sh build ../tests/good/gain.sdsp -o /tmp/out
 ./srldspc.sh run   ../tests/good/gain.sdsp --impulse --out /tmp/gain.wav</code></pre>
 <p>The first sample of <code>/tmp/gain.wav</code> is 16383; the test
-suite checks that value.</p>
+suite checks that value. <code>/tmp/out/gain.lst</code> reads:</p>
+<pre><code>; gain.EXB  ring 8k words  NOFL bit 8
+; 2 steps used of 128
+  0  0000A80000020000  in = mixs[0], acc = in * coef[0]  ; line 4
+  1  0000000010000000  efreg[0] += out  ; line 5</code></pre>
 <p>On the Saturn, the generated header gives the EXB bytes:</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;gain.sdsp.h&quot;</span><span class="pp">     </span><span class="co">/* SRLDSP_GAIN_DATA[1344], SRLDSP_GAIN (SrlDspImage) */</span></span></code></pre></div>
+<pre><code>#include &quot;gain.sdsp.h&quot;     /* SRLDSP_GAIN_DATA[1344], SRLDSP_GAIN (SrlDspImage) */</code></pre>
 <p>Two loaders in the repo read this format, and neither takes the
 header array straight into the running DSP today:</p>
 <ul>
@@ -388,12 +615,13 @@ header array straight into the running DSP today:</p>
 the image into an <code>AvrEffect</code> and measures it, so
 <code>avrCompose</code> can place it beside avr's geometry program. It
 is declared in <code>avr/src/avr_effect.h</code>, not in
-<code>INC/</code>, and the README says the composer is host-tested and
-not wired into <code>avrInit</code> yet.</li>
+<code>INC/</code>, and the avr README says the composer is host-tested
+and not wired into <code>avrInit</code> yet.</li>
 <li>calypone's <code>load_dsp_effect("NAME.EFF")</code> loads a
-1280-byte file from CD, refuses any program with MRD or MWT (calypone
-doesn't reserve a ring), and returns <code>SDRV_ERR_DSP_OWNER</code>
-when avr is in the build.</li>
+1280-byte file from CD. It returns <code>SDRV_ERR_DSP_MEMORY</code> for
+any program with MRD or MWT (calypone leaves RBC unset, so there is no
+ring), and <code>SDRV_ERR_DSP_OWNER</code> when avr is in the
+build.</li>
 </ul>
 <blockquote>
 <p><strong>Note:</strong> The srldsp README and the generated header say
@@ -404,41 +632,63 @@ have the same layout as calypone's file (COEF, MADRS, gap, MPRO), so
 <code>tail -c 1280 gain.exb &gt; GAIN.EFF</code> should produce a file
 it accepts. That conversion is untested.</p>
 </blockquote>
-<h2 id="language-reference-the-steps-layer">Language reference: the
+<h2 id="4-language-reference-the-steps-layer">4. Language reference: the
 steps layer</h2>
-<p>A steps file is a header followed by one <code>steps { }</code>
-block. Comments are <code>//</code> and <code>/* */</code>. Numbers are
-decimal or <code>0x</code> hex. Expressions take <code>+ - * /</code>,
-<code>&lt;&lt; &gt;&gt;</code>, parentheses and earlier
-<code>const</code> names, so <code>step @(N * 2 + 1)</code> works.</p>
-<p>Integers and decimals mean different things in COEF values: an
-integer is a raw register value, and a number with a decimal point is a
-fraction of full scale (raw = value x 32768).</p>
+<p>A step file is a header followed by one <code>steps { }</code> block.
+These rules hold in both layers:</p>
+<ul>
+<li>A newline ends a statement when the statement is complete and no
+<code>(</code> or <code>[</code> is open. After a binary operator,
+<code>,</code>, <code>=</code> or <code>|&gt;</code>, a newline is white
+space. <code>;</code> also ends a statement, so
+<code>nop 2; align odd</code> fits on one line.</li>
+<li>Comments are <code>//</code> to the end of the line and
+<code>/* */</code>.</li>
+<li>Numbers are decimal or <code>0x</code> hex. A number with a decimal
+point is a fraction where a COEF is meant: an integer is a raw register
+value, and <code>0.5</code> is raw <code>0x4000</code> (value x
+32768).</li>
+<li>Constant expressions take
+<code>| ^ &amp; == != &lt; &lt;= &gt; &gt;= &lt;&lt; &gt;&gt; + - * / %</code>,
+unary <code>- ~ !</code>, parentheses, earlier <code>const</code> names,
+<code>if</code> and <code>match</code>. Comparisons give 1 or 0. Bit
+operators need whole numbers. So <code>@(N * 2 + 1)</code> and
+<code>coef g = if MODE == 1 { 0.5 } else { 0.25 }</code> both work.</li>
+</ul>
 <h3 id="file-header">File header</h3>
-<h4 id="directive-target">DIRECTIVE: target</h4>
-<p><strong>Syntax:</strong> <code>target scsp;</code></p>
-<p><strong>Description:</strong> Optional. Any other name is refused:
-"this file says target 'udsp', srldspc reads .sdsp files as scsp".</p>
 <h4 id="directive-name">DIRECTIVE: name</h4>
-<p><strong>Syntax:</strong> <code>name "TEXT";</code></p>
+<p><strong>Syntax:</strong> <code>name "TEXT"</code></p>
 <p><strong>Encoding:</strong> EXB header bytes 0 to 31.</p>
 <p><strong>Description:</strong> At most 32 bytes. Strings take
 <code>\"</code>, <code>\\</code> and <code>\xNN</code>. Without
 <code>name</code>, the image is named after the file
 (<code>gain.EXB</code>).</p>
 <h4 id="directive-ring">DIRECTIVE: ring</h4>
-<p><strong>Syntax:</strong> <code>ring 8k | 16k | 32k | 64k;</code></p>
+<p><strong>Syntax:</strong> <code>ring 8k | 16k | 32k | 64k</code></p>
 <p><strong>Encoding:</strong> EXB header byte 32 = RBL code 0 to 3.</p>
 <p><strong>Description:</strong> Ring size in words. Other sizes are
 refused. A program whose memory steps use the ring (TABLE clear) without
 a <code>ring</code> line gets a warning and an 8K ring.</p>
 <h4 id="directive-const">DIRECTIVE: const</h4>
-<p><strong>Syntax:</strong> <code>const NAME = expr;</code></p>
+<p><strong>Syntax:</strong> <code>const NAME = expr</code></p>
 <p><strong>Description:</strong> A compile-time number.
-<code>-D NAME=VALUE</code> on the command line defines one too.</p>
+<code>-D NAME=VALUE</code> on the command line defines one too, and
+overrides a <code>const</code> of the same name in the source.</p>
+<blockquote>
+<p><strong>Note:</strong> A <code>const</code> or <code>-D</code> value
+that is a whole number loses its decimal point.
+<code>const G = -1.0</code> then <code>coef a = G</code> stores raw
+<code>0xFFFF</code> (with a low-bits warning), not -1.0
+(<code>0x8000</code>), and <code>const H = 0.5 + 0.5</code> then
+<code>coef c = H</code> stores raw 1 instead of refusing 1.0.
+<code>-D G=-1.0</code> gives the same result. Write such values directly
+in the <code>coef</code> line (<code>coef a = -1.0</code>). The fault is
+in srldspc, not in the hardware. The kernel layer is not affected,
+because a literal coefficient there is always a fraction.</p>
+</blockquote>
 <h4 id="directive-coef">DIRECTIVE: coef</h4>
-<p><strong>Syntax:</strong> <code>coef NAME = value;</code> or
-<code>coef NAME @n = value;</code> or <code>coef[n] = value;</code></p>
+<p><strong>Syntax:</strong> <code>coef NAME = value</code> or
+<code>coef NAME @n = value</code> or <code>coef[n] = value</code></p>
 <p><strong>Encoding:</strong> COEF[n], 16 bits, big-endian at EXB offset
 64 + 2n.</p>
 <p><strong>Description:</strong> Sets a coefficient slot (0 to 63).
@@ -455,38 +705,44 @@ hardware".</p>
 <code>shift x2clamp</code>.</p>
 </blockquote>
 <h4 id="directive-madrs">DIRECTIVE: madrs</h4>
-<p><strong>Syntax:</strong> <code>madrs NAME = value;</code> or
-<code>madrs NAME @n = value;</code> or
-<code>madrs[n] = value;</code></p>
+<p><strong>Syntax:</strong> <code>madrs NAME = value</code> or
+<code>madrs NAME @n = value</code> or <code>madrs[n] = value</code></p>
 <p><strong>Encoding:</strong> MADRS[n], 16 bits, big-endian at EXB
 offset 192 + 2n.</p>
 <p><strong>Description:</strong> Sets a memory address slot (0 to 31) to
 a word offset 0 to <code>0xFFFF</code>. Names work in <code>mrd</code>
 and <code>mwt</code>.</p>
 <h4 id="directive-hdr">DIRECTIVE: hdr</h4>
-<p><strong>Syntax:</strong> <code>hdr[n] = value;</code></p>
+<p><strong>Syntax:</strong> <code>hdr[n] = value</code></p>
 <p><strong>Encoding:</strong> EXB header byte n, for n = 33 to 63.</p>
 <p><strong>Description:</strong> Keeps header bytes that
 <code>disasm</code> found, so an image rebuilds byte for byte. Bytes 0
 to 32 belong to <code>name</code> and <code>ring</code>.</p>
+<h4 id="directive-steps">DIRECTIVE: steps</h4>
+<p><strong>Syntax:</strong> <code>steps { line... }</code></p>
+<p><strong>Description:</strong> The program. Each line is a step line,
+<code>nop</code> or <code>align odd</code>. One file holds one
+<code>steps</code> block and no kernel.</p>
 <h3 id="statements-in-the-steps-block">Statements in the steps
 block</h3>
-<h4 id="statement-step">STATEMENT: step</h4>
-<p><strong>Syntax:</strong> <code>step [@n] field {, field};</code></p>
+<h4 id="statement-step-line">STATEMENT: step line</h4>
+<p><strong>Syntax:</strong> <code>[@n] field {, field}</code></p>
 <p><strong>Description:</strong> Writes one step. <code>@n</code> pins
-the step number (0 to 127); without it the step follows the previous
-statement. Each field may appear once. Writing the same step number
-twice is an error.</p>
+the step number (0 to 127) and takes a constant expression; without it
+the step follows the previous line. Each field may appear once. Writing
+the same step number twice is an error.</p>
+<p><strong>Example:</strong>
+<code>@7 mems[3] = mem, acc = temp[2] * quarter - acc, shift x2clamp</code></p>
 <h4 id="statement-nop">STATEMENT: nop</h4>
-<p><strong>Syntax:</strong> <code>nop [count];</code></p>
+<p><strong>Syntax:</strong> <code>nop [count]</code></p>
 <p><strong>Description:</strong> Skips <code>count</code> steps (default
 1). Skipped steps stay zero.</p>
 <h4 id="statement-align">STATEMENT: align</h4>
-<p><strong>Syntax:</strong> <code>align odd;</code></p>
+<p><strong>Syntax:</strong> <code>align odd</code></p>
 <p><strong>Description:</strong> Skips one step if the next step number
 is even, so that the next memory step falls on an odd step.</p>
 <h4 id="field-raw">FIELD: raw</h4>
-<p><strong>Syntax:</strong> <code>step [@n] raw 0xWORD;</code></p>
+<p><strong>Syntax:</strong> <code>[@n] raw 0xWORD</code></p>
 <p><strong>Encoding:</strong> The whole 64-bit word.</p>
 <p><strong>Description:</strong> For words that no field list can
 express. <code>raw</code> must be the only field, and the checker still
@@ -559,16 +815,16 @@ right by 16. A memory step with ADREB adds the low 12 bits.</p>
 <code>shift wrap</code>; <code>adrs = in</code> cannot have it.</p>
 <h4 id="field-mrd-mwt">FIELD: mrd, mwt</h4>
 <p><strong>Syntax:</strong>
-<code>mrd ADDR [table] [nofl] [adreb | +adrs] [nxadr | +1]</code> and
-the same for <code>mwt</code>. ADDR is <code>madrs[n]</code> or a MADRS
-name.</p>
+<code>mrd ADDR [table] [nofl] [adreb] [nxadr]</code> and the same for
+<code>mwt</code>. ADDR is <code>madrs[n]</code> or a MADRS name.</p>
 <p><strong>Encoding:</strong> MRD (bit 29) or MWT (bit 30), MASA (bits 2
 to 6) = n, TABLE (bit 31), NOFL (bit 8, or 15 with
 <code>--nofl-bit 15</code>), ADREB (bit 1), NXADR (bit 0).</p>
 <p><strong>Description:</strong> One sound RAM read or write per step,
 on odd steps only. <code>mrd</code> latches the word;
 <code>mems[n] = mem</code> stores it later. <code>mwt</code> writes the
-shifter output.</p>
+shifter output. The flags follow ADDR on the same line, in any
+order.</p>
 <p><strong>Flags:</strong> <code>table</code>: do not add DEC, wrap at
 64K words. <code>nofl</code>: raw 16-bit words instead of floats.
 <code>adreb</code>: add ADRS_REG. <code>nxadr</code>: add 1.</p>
@@ -576,130 +832,229 @@ shifter output.</p>
 <p><strong>Syntax:</strong> <code>mems[n] = mem</code></p>
 <p><strong>Encoding:</strong> IWT (bit 37), IWA (bits 32 to 36) = n.</p>
 <p><strong>Description:</strong> Stores the latched read in MEMS n (0 to
-31). Put it at least 2 steps after its <code>mrd</code>. If the same
-step selects <code>in = mems[n]</code>, INPUTS is the new value.</p>
+31). Put it at least 2 steps after its <code>mrd</code> (Figure 2). If
+the same step selects <code>in = mems[n]</code>, INPUTS is the new
+value.</p>
 <h4 id="field-shift">FIELD: shift</h4>
 <p><strong>Syntax:</strong>
-<code>shift clamp | x2clamp | x2wrap | wrap</code> (<code>x2</code> is
-an alias for <code>x2clamp</code>)</p>
+<code>shift clamp | x2clamp | x2wrap | wrap</code></p>
 <p><strong>Encoding:</strong> SHIFT (bits 20 and 21) = 0, 1, 2, 3.</p>
 <p><strong>Description:</strong> The shifter mode for this step. It
 applies to every store in the step: <code>temp</code>,
 <code>efreg</code>, <code>frc</code>, <code>adrs = out</code> and
 <code>mwt</code>. The default is <code>clamp</code>.</p>
-<h2 id="language-reference-the-kernel-layer">Language reference: the
-kernel layer</h2>
+<h3 id="a-complete-step-program">A complete step program</h3>
+<p><code>tests/good/readme.sdsp</code> uses every kind of line:</p>
+<pre><code>// The example from the README. It must keep building.
+name &quot;demo&quot;                     // EXB header text, up to 32 bytes
+ring 16k                        // 8k, 16k, 32k or 64k words (RBL)
+const GAIN = 0.5
+coef half = GAIN                // lowest free COEF slot; coef[7] = 0.25 and coef q @7 = 0.25 pick the slot
+madrs tap = 0x1000              // integers are raw; a decimal point means a fraction (COEF only)
+
+steps {
+    @0 in = mixs[0], acc = in * half              // X * Y; no B means + 0
+    @1 temp[2] = out                              // store the previous step&#39;s ACC through the shifter
+    @5 mrd tap adreb nxadr                        // memory operations only on odd steps
+    @7 mems[3] = mem, acc = temp[2] * coef[7] - acc, shift x2clamp
+    @9 efreg[1] += out, mwt madrs[9] table nofl
+    nop 2; align odd                              // skip 2 steps, then to the next odd step
+    raw 0x0000A80000020000                        // a whole word, for anything the fields cannot say
+}</code></pre>
+<p><code>disasm</code> prints the same shape: <code>name</code>,
+<code>ring</code>, <code>hdr[n] = v</code>,
+<code>coef[n] = 0xHHHH   // 0.xxxx</code>,
+<code>madrs[n] = 0xHHHH</code>, then <code>steps { }</code> with one
+<code>@N fields</code> line per non-zero word.</p>
+<h2 id="5-language-reference-the-kernel-layer">5. Language reference:
+the kernel layer</h2>
 <h3 id="what-a-kernel-is">What a kernel is</h3>
 <p>A kernel says what each output element is, as a sum of terms.
-<code>srldspc</code> schedules the steps of one <strong>lane</strong>:
-read one element of every input from sound RAM, compute every output,
-write each one back. avr places as many lanes side by side as the DSP
-has room for, behind its 10-step counter preamble, so each sample
-processes one element per lane.</p>
-<pre class="sdsp"><code>// 3x4 matrix transform of one vertex: o = M * (v, 1). Each lane has its own matrix, as avr&#39;s geometry program does.
+<code>srldspc</code> schedules the steps of one lane: read one element
+of every input from sound RAM, compute every output, write each one
+back. avr places as many lanes side by side as the DSP has room for,
+behind its 10-step counter preamble, so each sample processes one
+element per lane.</p>
+<pre><code>// 3x4 matrix transform of one vertex: o = M * (v, 1). Each lane has its own matrix, as avr&#39;s geometry program does.
 // COEF is value * 32768 (so 0x4000 is 0.5); the translation column is in output units * 128.
-kernel transform(in v: i16[3], out o: i16[3], uniform m: coef[3][4]) {
+kernel transform(v: i16[3], m: coef[3][4]) -&gt; o: i16[3] {
     for r in 0..3 {
-        o[r] = m[r][0] * v[0] + m[r][1] * v[1] + m[r][2] * v[2] + m[r][3];
+        o[r] = m[r][0] * v[0] + m[r][1] * v[1] + m[r][2] * v[2] + m[r][3]
     }
 }</code></pre>
 <p><code>std/transform.sdsp</code> compiles to 18 steps per lane; 5
 lanes fit, and MADRS stops the sixth.</p>
-<h3 id="kernel-syntax">Kernel syntax</h3>
+<h3 id="file-layout">File layout</h3>
+<p>A kernel file holds <code>const</code> and <code>fn</code>
+declarations, then one <code>kernel</code>. A <code>fn</code> must come
+before the kernel that calls it. A file is a kernel file when it has
+<code>kernel</code> at the top level; such a file cannot hold a
+<code>steps</code> block.</p>
 <h4 id="statement-kernel">STATEMENT: kernel</h4>
 <p><strong>Syntax:</strong>
-<code>[target scsp;] {const NAME = expr;} kernel NAME(param {, param}) { statement... }</code></p>
-<p><strong>Description:</strong> One kernel per file. A file is treated
-as a kernel when it has <code>kernel</code> at the top level. Statements
-are assignments, <code>for</code> loops and <code>const</code>
-lines.</p>
-<h4 id="declaration-in">DECLARATION: in</h4>
-<p><strong>Syntax:</strong> <code>in NAME: i16</code> or
-<code>in NAME: i16[n]</code></p>
-<p><strong>Description:</strong> An input array in sound RAM, one 16-bit
-element per lane per sample, read raw (NOFL). <code>n</code> is 1 to 31.
-Each input element costs one MADRS and one MEMS per lane.</p>
-<h4 id="declaration-out">DECLARATION: out</h4>
-<p><strong>Syntax:</strong> <code>out NAME: i16</code> or
-<code>out NAME: i16[n]</code></p>
-<p><strong>Description:</strong> An output array, written raw. Each
-output element costs one MADRS per lane. Every output element must be
-assigned exactly once.</p>
-<h4 id="declaration-uniform">DECLARATION: uniform</h4>
-<p><strong>Syntax:</strong> <code>uniform NAME: coef</code>,
-<code>uniform NAME: coef[a]</code>,
-<code>uniform NAME: coef[a][b]</code></p>
+<code>kernel NAME(param {, param}) -&gt; output { statement... }</code>
+or
+<code>kernel NAME(param {, param}) -&gt; (output {, output}) { statement... }</code></p>
+<p><strong>Description:</strong> One kernel per file. A
+<code>param</code> is <code>NAME: TYPE</code> with an <code>i16</code>,
+<code>coef</code> or <code>shared coef</code> type; an
+<code>output</code> is <code>NAME: i16</code> or
+<code>NAME: i16[n]</code>. Statements in the body are output
+assignments, <code>let</code>, <code>for</code> and <code>const</code>.
+Every output element must be assigned exactly once.</p>
+<p><strong>Example:</strong>
+<code>kernel k(x: i16[2]) -&gt; (o: i16[2], w: i16) { ... }</code></p>
+<h4 id="type-i16">TYPE: i16</h4>
+<p><strong>Syntax:</strong> <code>NAME: i16</code> or
+<code>NAME: i16[n]</code></p>
+<p><strong>Description:</strong> A stream in sound RAM, one 16-bit
+element per lane per sample, read and written raw (NOFL). <code>n</code>
+is 1 to 31. As a parameter it is an input; after <code>-&gt;</code> it
+is an output. Each input element costs one MADRS and one MEMS per lane;
+each output element costs one MADRS per lane.</p>
+<blockquote>
+<p><strong>Note:</strong> <code>f16</code> is refused ("f16 elements are
+not supported yet; use i16").</p>
+</blockquote>
+<h4 id="type-coef">TYPE: coef</h4>
+<p><strong>Syntax:</strong> <code>NAME: coef</code>,
+<code>NAME: coef[a]</code>, <code>NAME: coef[a][b]</code></p>
 <p><strong>Description:</strong> COEF values the game sets at run time,
 one set per lane, row-major. Each element costs one COEF per lane.
 Dimensions are 1 to 64.</p>
-<h4 id="declaration-shared-uniform">DECLARATION: shared uniform</h4>
-<p><strong>Syntax:</strong>
-<code>shared uniform NAME: coef[...]</code></p>
-<p><strong>Description:</strong> One set of COEF values for all lanes. A
-shared uniform costs its COEF slots once, whatever the lane count. Only
-a uniform can be shared.</p>
-<h3 id="terms">Terms</h3>
+<h4 id="type-shared-coef">TYPE: shared coef</h4>
+<p><strong>Syntax:</strong> <code>NAME: shared coef</code>,
+<code>NAME: shared coef[a]</code>,
+<code>NAME: shared coef[a][b]</code></p>
+<p><strong>Description:</strong> One set of COEF values for all lanes.
+It costs its COEF slots once, whatever the lane count. Only a coef can
+be shared; <code>x: shared i16</code> is refused.</p>
+<h3 id="terms-and-output-stages">Terms and output stages</h3>
 <h4 id="expression-term">EXPRESSION: term</h4>
 <p><strong>Syntax:</strong> <code>coefficient * input</code>,
-<code>input * coefficient</code>, or a uniform element alone</p>
-<p><strong>Description:</strong> A coefficient is a uniform element or a
+<code>input * coefficient</code>, or a coef element alone</p>
+<p><strong>Description:</strong> A coefficient is a coef element or a
 number (a literal, a <code>const</code> or a loop variable). Literals
 must be in [-1, 1) and round to 1/4096; they go into the shared COEF
-area, one slot per distinct value. A uniform alone multiplies avr's
+area, one slot per distinct value. A coef alone multiplies avr's
 constant word (256 in sound RAM), which adds raw / 128 output units: a
 translation. Terms join with <code>+</code> and <code>-</code>.</p>
 <p><strong>Example:</strong>
-<code>o = 0.375 * x - 0.25 * y shift x2clamp;</code>
+<code>o = 0.375 * x - 0.25 * y |&gt; x2clamp</code>
 (<code>std/half.sdsp</code>)</p>
 <blockquote>
 <p><strong>Note:</strong> Negate a literal (<code>-0.5 * x</code>), not
-an input or a uniform. For a negative uniform term, store a negative
-value in the uniform.</p>
+an input or a coef. For a negative coef term, store a negative value in
+the coef.</p>
 </blockquote>
-<h4 id="expression-shift">EXPRESSION: shift</h4>
+<h4 id="expression-shift-stage">EXPRESSION: shift stage</h4>
 <p><strong>Syntax:</strong>
-<code>OUTPUT = terms shift clamp | x2clamp | x2wrap | wrap;</code></p>
+<code>OUTPUT = expr |&gt; clamp | x2clamp | x2wrap | wrap</code></p>
 <p><strong>Description:</strong> The shifter mode for this output's
-write, default <code>clamp</code>. Since COEF stays below 1.0, use
-<code>x2clamp</code> for gains up to 2.</p>
+write, default <code>clamp</code>. A shift mode can only end the
+expression of an output, and nothing may follow it. Since COEF stays
+below 1.0, use <code>x2clamp</code> for gains up to 2.</p>
+<h3 id="names-functions-and-choices">Names, functions and choices</h3>
+<h4 id="statement-let">STATEMENT: let</h4>
+<p><strong>Syntax:</strong> <code>let NAME = expr</code></p>
+<p><strong>Description:</strong> Binds NAME to a number or a sum of
+terms. It costs nothing until you use it, and each use emits its terms
+again. A <code>let</code> inside a <code>for</code> body lives for one
+iteration; a name can be bound only once in its scope, and cannot reuse
+the name of a parameter or <code>const</code>.</p>
+<p><strong>Example:</strong> <code>let key = n |&gt; dot3(l0)</code></p>
+<h4 id="declaration-fn">DECLARATION: fn</h4>
+<p><strong>Syntax:</strong>
+<code>fn NAME(param {, param}) = expr</code></p>
+<p><strong>Description:</strong> An inline function. Each call is
+replaced by the body with the parameters bound to the arguments. A
+parameter is <code>NAME: i16</code> or <code>NAME: i16[n]</code> (an
+input element or input array), <code>NAME: coef</code> or
+<code>NAME: coef[a]...</code> (a coef element or a coef array of the
+same shape), or <code>NAME: val</code> (any sum of terms). The body sees
+its parameters, the file's <code>const</code> names and other
+<code>fn</code>s, but not the kernel's names. A <code>fn</code> cannot
+call itself, and its body cannot hold a shift stage.</p>
+<p><strong>Example:</strong>
+<code>fn dot3(v: i16[3], w: coef[3]) = w[0] * v[0] + w[1] * v[1] + w[2] * v[2]</code></p>
+<h4 id="expression-pipeline">EXPRESSION: pipeline</h4>
+<p><strong>Syntax:</strong>
+<code>expr |&gt; f [ ( args ) ] { |&gt; g [ ( args ) ] } [ |&gt; shiftmode ]</code></p>
+<p><strong>Description:</strong> <code>x |&gt; f(a, b)</code> is
+<code>f(x, a, b)</code>, and <code>x |&gt; f</code> is
+<code>f(x)</code>. A pipeline reads left to right and costs only the
+terms of the inlined bodies.</p>
+<p><strong>Example:</strong>
+<code>shade = n |&gt; dot3(l) |&gt; bias(ambient) |&gt; x2clamp</code>
+(<code>tests/good/bright.sdsp</code>)</p>
+<h4 id="expression-if">EXPRESSION: if</h4>
+<p><strong>Syntax:</strong>
+<code>if cexpr { block } else { block }</code> or
+<code>if cexpr { block } else if ...</code></p>
+<p><strong>Description:</strong> The condition must fold to a constant.
+Only the chosen branch is checked and lowered, so the other branch may
+hold terms that would not build. <code>else</code> is required.</p>
+<p><strong>Example:</strong>
+<code>let pose = if MODE == 1 { 0.5 * a[i] } else { a[i] |&gt; mix2(b[i], s, t) }</code></p>
+<h4 id="expression-match">EXPRESSION: match</h4>
+<p><strong>Syntax:</strong>
+<code>match cexpr { pattern =&gt; expr, ..., _ =&gt; expr }</code></p>
+<p><strong>Description:</strong> The selector must fold to a whole
+number. A pattern is a number, a range <code>lo..hi</code> (the end is
+exclusive, as in <code>for</code>) or <code>_</code>. The first matching
+arm wins. A <code>match</code> needs a <code>_</code> arm. Patterns
+cannot be negative numbers; match on <code>X + 1</code> if you need
+that. An arm is an expression or a block, and a trailing comma before
+<code>}</code> is fine.</p>
+<p><strong>Example:</strong>
+<code>o = match TAPS { 1 =&gt; 0.5 * a, _ =&gt; 0.25 * a + 0.25 * b }</code></p>
+<h4 id="expression-block">EXPRESSION: block</h4>
+<p><strong>Syntax:</strong>
+<code>{ let NAME = expr ... expr }</code></p>
+<p><strong>Description:</strong> The value of a block is its last
+expression. Its <code>let</code> names end with the block.</p>
 <h4 id="statement-for-const">STATEMENT: for, const</h4>
 <p><strong>Syntax:</strong> <code>for i in a..b { ... }</code>,
-<code>const NAME = expr;</code></p>
+<code>const NAME = expr</code></p>
 <p><strong>Description:</strong> Loops unroll at compile time, from
 <code>a</code> up to <code>b - 1</code>, at most 4096 iterations in
-total. The loop variable works in indexes and as a literal
-coefficient.</p>
-<h3 id="what-the-s2-layer-refuses-and-why">What the S2 layer refuses,
-and why</h3>
-<p>Each term is one coefficient times one input. The S2 layer does not
-accept:</p>
+total. The loop variable works in indexes and as a literal coefficient.
+<code>-D NAME=VALUE</code> overrides a <code>const</code>.</p>
+<h3 id="what-the-kernel-layer-refuses-and-why">What the kernel layer
+refuses, and why</h3>
+<p>Each term is one coefficient times one input. The kernel layer does
+not accept:</p>
 <ul>
 <li><code>abs</code>, <code>min</code>, <code>max</code> and
-<code>clamp0</code>. The shifter can only saturate or wrap; a step has
-no compare or select, so these would need sign tricks across several
-steps. They are "unknown name" today. Do them on the SH-2.</li>
-<li><code>f16</code> elements ("f16 elements are not supported yet; use
-i16"). Only raw 16-bit arrays work.</li>
+<code>clamp0</code>. The shifter can only saturate or wrap, and a step
+has no compare or select. The checker answers "unknown function" or
+"unknown name" for them. Do them on the SH-2.</li>
+<li><code>f16</code> elements. Only raw 16-bit arrays work.</li>
 <li>A product of two inputs ("two inputs cannot be multiplied"). The
 hardware can do it through Y_REG at 13 bits; use the steps layer.</li>
-<li>A literal times a uniform, an input alone, a bare number, and a
-subtracted or negated uniform.</li>
+<li>A literal times a coef, an input alone, a bare number, and a
+subtracted or negated coef.</li>
 </ul>
 <p>This file is refused on purpose:</p>
-<pre class="sdsp"><code>// refused: &quot;each term is one coefficient times one input&quot; (a literal times a uniform)
-kernel tint(in c: i16[3], out o: i16[3], uniform off: coef[3]) {
+<pre><code>// Refused: a literal times a coef is not a term.
+kernel tint(c: i16[3], off: coef[3]) -&gt; o: i16[3] {
     for i in 0..3 {
-        o[i] = 0.5 * off[i] + 0.25 * c[i];
+        o[i] = 0.5 * off[i] + 0.25 * c[i]
     }
 }</code></pre>
-<p><code>tests/bad_kernel/</code> holds one refused source per rule.</p>
+<p>The checker answers
+<code>tint_bad.sdsp:4:16: error: each term is one coefficient times one input</code>.
+<code>tests/bad_kernel/</code> holds one refused source per rule.</p>
 <h3 id="the-lane-model-and-the-lane-count">The lane model and the lane
 count</h3>
 <p>The scheduler places, for input element k, an MRD on step 1 + 2k
-(TABLE, ADREB, NOFL) and its <code>mems[k] = mem</code> on step 3 + 2k.
-Each output is a chain of multiply-adds; its first term sets ZERO, the
-rest add to ACC. The MWT of each output goes on the odd step right after
-its chain, and the next chain starts in that same step. Lanes have an
+(TABLE, ADREB, NOFL) and its <code>mems[k] = mem</code> on step 3 + 2k,
+so MEMS k is ready at step 4 + 2k. Each output is a chain of
+multiply-adds; its first term sets ZERO, the rest add to ACC. Terms run
+in the order their inputs arrive, with the constant word first. The MWT
+of each output goes on the odd step right after its chain, and the next
+chain starts in that same step. No MWT can come before step 2 x inputs +
+1, so a lane with many inputs starts with a run of reads. Lanes have an
 even number of steps, so odd steps stay odd when avr stacks them after
 the 10-step preamble.</p>
 <p>A lane count n fits when all four hold:</p>
@@ -789,11 +1144,11 @@ produces 18.</p>
 </blockquote>
 <h3 id="report-and-build">Report and build</h3>
 <p>This kernel passes the checker and shows a shared and a per-lane
-uniform:</p>
-<pre class="sdsp"><code>// Each lane scales an RGB triple by one shared gain and adds its own offset. Gains up to 2 with x2clamp.
-kernel tint(in c: i16[3], out o: i16[3], shared uniform g: coef, uniform off: coef[3]) {
+coef:</p>
+<pre><code>// Each lane scales an RGB triple by one shared gain and adds its own offset. Gains up to 2 with x2clamp.
+kernel tint(c: i16[3], g: shared coef, off: coef[3]) -&gt; o: i16[3] {
     for i in 0..3 {
-        o[i] = g * c[i] + off[i] shift x2clamp;
+        o[i] = g * c[i] + off[i] |&gt; x2clamp
     }
 }</code></pre>
 <p><code>srldspc.sh report tint.sdsp</code> prints:</p>
@@ -809,9 +1164,153 @@ elements per sample: 5, or 220500 per second at 44.1 kHz, before the SH-2&#39;s 
 canonical slot numbers) and <code>tint.sdsp.h</code>, which defines
 <code>SRLDSP_TINT</code> (an <code>AvrKernel</code>),
 <code>SRLDSP_TINT_STEPS_PER_LANE</code> and one
-<code>SRLDSP_TINT_UNIFORM_&lt;NAME&gt;</code> index per uniform, in
-declaration order.</p>
-<h2 id="instruction-and-bit-reference">Instruction and bit
+<code>SRLDSP_TINT_UNIFORM_&lt;NAME&gt;</code> index per coef parameter,
+in parameter order: <code>SRLDSP_TINT_UNIFORM_G 0</code>,
+<code>SRLDSP_TINT_UNIFORM_OFF 1</code>. The C names keep the word
+UNIFORM from the old syntax, so code written against older headers still
+compiles.</p>
+<h2 id="6-worked-example-fn-pipelines-and-match">6. Worked example: fn,
+pipelines and match</h2>
+<p>This chapter builds one kernel with every v4 construct, then reads
+its cost from <code>report</code> and the listing.</p>
+<h3 id="the-task">The task</h3>
+<p>A game animates a mesh by blending two key poses, <code>a</code> and
+<code>b</code>, with weights <code>s</code> and <code>t</code> that
+change each frame. Each lane also adds its own offset <code>d</code>,
+and the result is doubled and saturated so that the weights can sum to
+more than 1. A cheaper build skips the blend and copies pose
+<code>a</code>.</p>
+<pre><code>// Blends two key poses of a vertex and adds a per-lane offset, doubled and saturated.
+// MODE picks the blend at compile time: srldspc build -D MODE=1 copies pose a and skips the blend.
+const MODE = 2
+
+fn mix2(x: i16, y: i16, s: coef, t: coef) = s * x + t * y
+fn offset(v: val, d: coef) = v + d
+
+kernel morph(a: i16[3], b: i16[3], s: shared coef, t: shared coef, d: coef[3]) -&gt; o: i16[3] {
+    for i in 0..3 {
+        let pose = match MODE {
+            1 =&gt; 0.5 * a[i],
+            _ =&gt; a[i] |&gt; mix2(b[i], s, t),
+        }
+        o[i] = pose |&gt; offset(d[i]) |&gt; x2clamp
+    }
+}</code></pre>
+<h3 id="line-by-line">Line by line</h3>
+<p><code>const MODE = 2</code> is the default variant;
+<code>-D MODE=1</code> on the command line replaces it in
+<code>check</code>, <code>build</code> and <code>report</code>.</p>
+<p><code>mix2</code> takes two input elements and two coef elements, and
+its body is two terms. <code>offset</code> takes <code>v: val</code>,
+any sum of terms, and adds one more term: a coef alone, which multiplies
+avr's constant word. Neither <code>fn</code> costs anything by
+itself.</p>
+<p>The signature says where every value lives. <code>a</code> and
+<code>b</code> are 3-element streams in sound RAM. <code>s</code> and
+<code>t</code> are shared coefs, one COEF slot each for all lanes,
+because every vertex of the mesh uses the same blend weights.
+<code>d</code> is a per-lane coef array, 3 COEF slots per lane.</p>
+<p><code>for i in 0..3</code> unrolls into 3 copies. In each copy,
+<code>let pose</code> binds a sum of terms. <code>match MODE</code>
+picks one arm before scheduling; the other arm is skipped and never
+checked. In the default arm, <code>a[i] |&gt; mix2(b[i], s, t)</code> is
+<code>mix2(a[i], b[i], s, t)</code>, which expands to
+<code>s * a[i] + t * b[i]</code>.</p>
+<p>The last line pipes <code>pose</code> through <code>offset</code> and
+ends with <code>|&gt; x2clamp</code>, so each output is
+<code>2 * (s * a[i] + t * b[i] + d[i])</code>, saturated. The doubling
+applies to the whole sum, so the offset <code>d</code> doubles too.</p>
+<h3 id="the-cost-from-report">The cost, from report</h3>
+<pre><code>srldspc.sh report morph.sdsp
+kernel morph: 6 in, 3 out, 9 multiply-adds per lane
+resource  per lane  fixed  limit  lanes
+steps     22        10     128    5
+MADRS     9         2      32     3
+MEMS      6         2      32     5
+COEF      3         4      64     20
+lanes: 3 (MADRS stops the next one)
+elements per sample: 3, or 132300 per second at 44.1 kHz, before the SH-2&#39;s batch start and wait</code></pre>
+<p>The numbers follow from the table in <a
+href="#what-folds-at-compile-time-and-what-costs-steps">chapter 2</a>.
+Three outputs of three terms each give 9 multiply-adds. Six input
+elements and three output elements take 9 MADRS per lane, so 3 lanes use
+29 of 32 and a fourth would need 38. The shared COEF count of 4 is
+<code>s</code>, <code>t</code> and avr's 2 counter increments.</p>
+<p>With <code>-D MODE=1</code>:</p>
+<pre><code>srldspc.sh report morph.sdsp -D MODE=1
+kernel morph: 6 in, 3 out, 6 multiply-adds per lane
+resource  per lane  fixed  limit  lanes
+steps     18        10     128    6
+MADRS     9         2      32     3
+MEMS      6         2      32     5
+COEF      3         5      64     19
+lanes: 3 (MADRS stops the next one)
+elements per sample: 3, or 132300 per second at 44.1 kHz, before the SH-2&#39;s batch start and wait</code></pre>
+<p>The lane drops to 6 multiply-adds and 18 steps, and the literal 0.5
+takes one more shared COEF. The lane count does not change:
+<code>b</code>, <code>s</code> and <code>t</code> are still parameters,
+so each lane still reads all 6 input elements. To gain lanes, the cheap
+variant needs its own kernel without <code>b</code>.</p>
+<h3 id="the-listing">The listing</h3>
+<p><code>srldspc.sh build morph.sdsp -o out</code> writes
+<code>out/morph.lst</code>. The default variant reads:</p>
+<pre><code>; kernel morph: lane of 22 steps, canonical slot numbers (lane 0)
+; MADRS in 0..5, out 6..8; MEMS in 0..5, const 6; COEF: 3 per lane, 2 shared (numbered from 3)
+; uniform s (shared): 1 element(s) at shared slot 0
+; uniform t (shared): 1 element(s) at shared slot 1
+; uniform d: 3 element(s) at lane slot 0
+  1  00000000A0000102  mrd madrs[0] table nofl adreb
+  3  00000020A0000106  mrd madrs[1] table nofl adreb, mems[0] = mem
+  5  00000021A000010A  mrd madrs[2] table nofl adreb, mems[1] = mem
+  7  00000022A000010E  mrd madrs[3] table nofl adreb, mems[2] = mem
+  9  00000023A0000112  mrd madrs[4] table nofl adreb, mems[3] = mem
+ 10  0000A18000020000  in = mems[6], acc = in * coef[0]
+ 11  0000A024A0010716  in = mems[0], acc = in * coef[3] + acc, mrd madrs[5] table nofl adreb, mems[4] = mem
+ 12  0000A0C000010800  in = mems[3], acc = in * coef[4] + acc
+ 13  00000025C010011A  mwt madrs[6] table nofl adreb, mems[5] = mem, shift x2clamp
+ 14  0000A18000020200  in = mems[6], acc = in * coef[1]
+ 15  0000A04000010600  in = mems[1], acc = in * coef[3] + acc
+ 16  0000A10000010800  in = mems[4], acc = in * coef[4] + acc
+ 17  00000000C010011E  mwt madrs[7] table nofl adreb, shift x2clamp
+ 18  0000A18000020400  in = mems[6], acc = in * coef[2]
+ 19  0000A08000010600  in = mems[2], acc = in * coef[3] + acc
+ 20  0000A14000010800  in = mems[5], acc = in * coef[4] + acc
+ 21  00000000C0100122  mwt madrs[8] table nofl adreb, shift x2clamp</code></pre>
+<p>Each output is three multiply-add steps and one MWT. Step 10 is
+<code>d[0]</code> times the constant word in MEMS 6. Step 12 reads
+<code>b[0]</code> (MEMS 3), whose MRD sits at step 7 and whose
+<code>mems[3] = mem</code> sits at step 9. The MWT at step 13 stores the
+ACC of step 12 through the shifter in <code>x2clamp</code> mode.</p>
+<h3 id="fn-and-pipelines-cost-nothing">fn and pipelines cost
+nothing</h3>
+<p>The same kernel with the functions written out builds to the same
+lane words:</p>
+<pre><code>// morph.sdsp with MODE = 2 and the fns written out.
+kernel morph(a: i16[3], b: i16[3], s: shared coef, t: shared coef, d: coef[3]) -&gt; o: i16[3] {
+    for i in 0..3 {
+        o[i] = s * a[i] + t * b[i] + d[i] |&gt; x2clamp
+    }
+}</code></pre>
+<p><code>tests/good/bright.sdsp</code> and
+<code>tests/good/bright_explicit.sdsp</code> make the same check in the
+test suite. So does <code>std/transform.sdsp</code> written with one
+<code>fn</code> per matrix row; a <code>coef[4]</code> parameter takes
+one row of <code>m: coef[3][4]</code>:</p>
+<pre><code>// std/transform.sdsp with one fn per matrix row.
+fn row(v: i16[3], w: coef[4]) = w[0] * v[0] + w[1] * v[1] + w[2] * v[2] + w[3]
+
+kernel transform(v: i16[3], m: coef[3][4]) -&gt; o: i16[3] {
+    for r in 0..3 {
+        o[r] = v |&gt; row(m[r])
+    }
+}</code></pre>
+<h3 id="match-or-if">match or if</h3>
+<p>An <code>if</code> expresses the same two-way choice. This line in
+place of the <code>match</code> gives the same lane:</p>
+<pre><code>let pose = if MODE == 1 { 0.5 * a[i] } else { a[i] |&gt; mix2(b[i], s, t) }</code></pre>
+<p>Use <code>match</code> when a constant picks among several variants,
+and <code>if</code> for a yes-or-no test.</p>
+<h2 id="7-instruction-and-bit-reference">7. Instruction and bit
 reference</h2>
 <h3 id="the-mpro-word">The MPRO word</h3>
 <table>
@@ -961,19 +1460,19 @@ reference</h2>
 <tr class="even">
 <td>1</td>
 <td>ADREB</td>
-<td><code>adreb</code> or <code>+adrs</code></td>
+<td><code>adreb</code></td>
 </tr>
 <tr class="odd">
 <td>0</td>
 <td>NXADR</td>
-<td><code>nxadr</code> or <code>+1</code></td>
+<td><code>nxadr</code></td>
 </tr>
 </tbody>
 </table>
 <p>The SCSP holds each step as four 16-bit registers, most significant
 first; an EXB image stores the same word as 8 big-endian bytes. For
 example,
-<code>step @7 mems[3] = mem, acc = temp[2] * quarter - acc, shift x2;</code>
+<code>@7 mems[3] = mem, acc = temp[2] * quarter - acc, shift x2clamp</code>
 with <code>quarter</code> in COEF 7 encodes as
 <code>0x0200202300150E00</code> (<code>tests/good/names.lst</code>).</p>
 <h3 id="the-nofl-bit">The NOFL bit</h3>
@@ -1036,107 +1535,207 @@ and MWT in one step")</td>
 </tr>
 </tbody>
 </table>
-<h2 id="programming-guide">Programming guide</h2>
+<h2 id="8-programming-guide">8. Programming guide</h2>
 <h3 id="timing-rules">Timing rules</h3>
 <p>The shifter output of step N is the ACC of step N - 1, so store a
 result in the step right after the one that computed it; any step in
 between replaces it.</p>
 <p><code>mrd</code> at step N makes the word available to
-<code>mems[k] = mem</code> at step N + 2 or later. The checker warns at
-N + 1: "IWT is 1 step after the MRD at step 1; the manual needs 2". In
-the model, the latch changes at the end of the MRD step, so a
-<code>mems[k] = mem</code> in the same step as an MRD stores the
-previous read. SEGA's images use this to overlap reads:
-<code>step @7 ... mrd madrs[2], mems[1] = mem;</code> in
-<code>DLY.EXB</code> stores the word that the MRD at step 5 read.</p>
+<code>mems[k] = mem</code> at step N + 2 or later (Figure 2). The
+checker warns at N + 1: "step 2: IWT is 1 step after the MRD at step 1;
+the manual needs 2". In the model, the latch changes at the end of the
+MRD step, so a <code>mems[k] = mem</code> in the same step as an MRD
+stores the previous read. SEGA's images use this to overlap reads:
+<code>@7 ... mrd madrs[2], mems[1] = mem</code> in <code>DLY.EXB</code>
+stores the word that the MRD at step 5 read.</p>
 <blockquote>
 <p><strong>Note:</strong> The checker's 2-step rule cites "the manual",
 which is not among the SEGA documents used here. The model, after MAME,
 already delivers the word at N + 1. srldspc keeps 2 until hardware says
 otherwise, and every SEGA image in the repo keeps 2.</p>
 </blockquote>
-<p>For kernels, these rules decide the lane schedule. The first MRD sits
-on step 1, MEMS k is ready at step 4 + 2k, and no MWT can come before
-step 2 x inputs + 1, which is why a lane with many inputs starts with a
-run of reads.</p>
+<p>For kernels, these rules decide the lane schedule (see <a
+href="#the-lane-model-and-the-lane-count">The lane model and the lane
+count</a>).</p>
 <p>A <code>mems[k] = mem</code> with no earlier MRD in the program
 stores whatever the latch held from the previous sample. The checker
 warns about it. Don't rely on that value: MAME clears the latch each
 sample.</p>
+<h3 id="sample-rate-and-timing-arithmetic">Sample rate and timing
+arithmetic</h3>
+<p>All figures follow from 128 steps per sample at 44,100 samples per
+second.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Quantity</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Steps per second</td>
+<td>128 x 44,100 = 5,644,800</td>
+</tr>
+<tr class="even">
+<td>One step</td>
+<td>1 / 5,644,800 s = 177.2 ns</td>
+</tr>
+<tr class="odd">
+<td>One sample</td>
+<td>22.68 µs</td>
+</tr>
+<tr class="even">
+<td>Samples per 60 Hz frame</td>
+<td>735 (882 per 50 Hz frame)</td>
+</tr>
+<tr class="odd">
+<td>Delay in samples</td>
+<td>milliseconds x 44.1, so 200 ms = 8,820 and 300 ms = 13,230</td>
+</tr>
+<tr class="even">
+<td>COEF step</td>
+<td>1/4096 = 0.000244, or -72.2 dB</td>
+</tr>
+<tr class="odd">
+<td>Gain of COEF 0.5, 0.25, 0.125</td>
+<td>-6.0 dB, -12.0 dB, -18.1 dB</td>
+</tr>
+<tr class="even">
+<td>Kernel throughput</td>
+<td>lanes x 44,100 elements per second, or lanes x 735 per 60 Hz
+frame</td>
+</tr>
+</tbody>
+</table>
+<p>Ring sizes set the longest delay:</p>
+<table>
+<thead>
+<tr class="header">
+<th><code>ring</code></th>
+<th>RBL</th>
+<th>Words</th>
+<th>Bytes</th>
+<th>Longest delay</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>8k</code></td>
+<td>0</td>
+<td>8,192</td>
+<td>16 KB</td>
+<td>185.8 ms</td>
+</tr>
+<tr class="even">
+<td><code>16k</code></td>
+<td>1</td>
+<td>16,384</td>
+<td>32 KB</td>
+<td>371.5 ms</td>
+</tr>
+<tr class="odd">
+<td><code>32k</code></td>
+<td>2</td>
+<td>32,768</td>
+<td>64 KB</td>
+<td>743.0 ms</td>
+</tr>
+<tr class="even">
+<td><code>64k</code></td>
+<td>3</td>
+<td>65,536</td>
+<td>128 KB</td>
+<td>1,486.1 ms</td>
+</tr>
+</tbody>
+</table>
+<p>A stereo delay needs one ring region per channel. SEGA's echo module
+shows the arithmetic: 300 ms on each of two channels is 2 x 13,230 =
+26,460 words, which matches the module's "26 [kwords]" of delay RAM
+(ST-069, page 4) and needs a 32K ring.</p>
+<p>With feedback <code>fb</code>, each repeat of an echo is
+<code>fb</code> times the last, so the echo falls by 60 dB after
+<code>60 / (-20 log10 fb)</code> repeats. For <code>fb</code> = 0.375
+that is 60 / 8.52 = 7 repeats, or about 1.4 s at 200 ms per repeat.</p>
 <h3 id="the-ring-buffer-and-delay-lines">The ring buffer and delay
 lines</h3>
 <p>A delay line needs one write and one read per sample, both relative
 to DEC. Write at <code>DEC + a</code>, read at <code>DEC + b</code>, and
 the delay is <code>b - a</code> samples. This echo writes at offset 0
 and reads 8820 samples (200 ms) back:</p>
-<pre class="sdsp"><code>// Mono echo: 200 ms delay with feedback. MIXS[0] in, EFREG[0] out.
-target scsp;
-name &quot;echo&quot;;
-ring 16k;
+<pre><code>// Mono echo: 200 ms delay with feedback. MIXS[0] in, EFREG[0] out.
+name &quot;echo&quot;
+ring 16k
 
-coef  dry = 0.5;
-coef  fb  = 0.375;
-coef  wet = 0.5;
-madrs now = 0;                  // write position: DEC + 0
-madrs tap = 8820;               // read position: 8820 samples (200 ms) behind the write
+coef dry = 0.5
+coef fb = 0.375
+coef wet = 0.5
+madrs now = 0                   // write position: DEC + 0
+madrs tap = 8820                // read position: 8820 samples (200 ms) behind the write
 
 steps {
-    step @0 in = mixs[0], acc = in * dry;            // ACC = 0.5 * x
-    step @1 temp[0] = out, mrd tap;                  // TEMP[0] = 0.5 * x; read the delayed word
-    step @3 mems[0] = mem;                           // MEMS[0] = d (2 steps after the MRD)
-    step @4 in = mems[0], acc = in * fb + temp[0];   // ring input = 0.5 * x + 0.375 * d
-    step @5 mwt now;                                 // store it at DEC + 0
-    step @6 in = mems[0], acc = in * wet + temp[0];  // output = 0.5 * x + 0.5 * d
-    step @7 efreg[0] += out;
+    @0 in = mixs[0], acc = in * dry             // ACC = 0.5 * x
+    @1 temp[0] = out, mrd tap                   // TEMP[0] = 0.5 * x; read the delayed word
+    @3 mems[0] = mem                            // MEMS[0] = d, 2 steps after the MRD
+    @4 in = mems[0], acc = in * fb + temp[0]    // ring input = 0.5 * x + 0.375 * d
+    @5 mwt now                                  // store it at DEC + 0
+    @6 in = mems[0], acc = in * wet + temp[0]   // output = 0.5 * x + 0.5 * d
+    @7 efreg[0] += out
 }</code></pre>
 <p>With <code>--impulse</code>, <code>run</code> gives 16383 at sample
-0, 8190 at sample 8820, 3071 at 17640 and 1151 at 26460. The ring must
-hold the longest delay: 8820 words fit the 16K ring.</p>
+0, 8190 at sample 8820, 3071 at 17640, 1151 at 26460 and 431 at 35280.
+Each repeat is 0.375 times the last. The ring must hold the longest
+delay: 8820 words fit the 16K ring.</p>
 <p>SEGA's <code>DLY.EXB</code> uses the same pattern with taps at
 <code>0x2FFE</code> and <code>0x2BFF</code>; the tests check its echoes
-at samples 12286 (left) and 11263 (right).</p>
+at samples 12286 (left, 278.6 ms) and 11263 (right, 255.4 ms).</p>
 <h3 id="modulated-taps-with-adrs-and-frc">Modulated taps with ADRS and
 FRC</h3>
 <p>A tap that moves needs a whole-sample offset and a fraction. One
 <code>shift wrap</code> step splits a value into both:
 <code>adrs = out</code> takes bits 12 to 23 and <code>frc = out</code>
-takes bits 0 to 11. Two reads at <code>+adrs</code> and
-<code>+adrs +1</code> then interpolate:</p>
-<pre class="sdsp"><code>// Modulated delay tap with linear interpolation. MIXS[0] is the audio, MIXS[1] the delay modulator
+takes bits 0 to 11. Two reads at <code>adreb</code> and
+<code>adreb nxadr</code> then interpolate:</p>
+<pre><code>// Modulated delay tap with linear interpolation. MIXS[0] is the audio, MIXS[1] the delay modulator
 // (keep it positive), EFREG[0] the output.
-target scsp;
-name &quot;vibrato&quot;;
-ring 8k;
+name &quot;vibrato&quot;
+ring 8k
 
-coef  one   = 0.999755859375;   // 4095/4096, the largest COEF
-coef  depth = 0.25;
-madrs now   = 0;
-madrs base  = 400;              // shortest delay, in samples
+coef one = 0.999755859375       // 4095/4096, the largest COEF
+coef depth = 0.25
+madrs now = 0
+madrs base = 400                // shortest delay, in samples
 
 steps {
-    step @0 in = mixs[0], acc = in * one;
-    step @1 mwt now;                                   // ring[DEC] = x
-    step @2 in = mixs[1], acc = in * depth;            // delay offset in 1/4096 sample units
-    step @3 frc = out, adrs = out, shift wrap;         // FRC = fraction, ADRS = whole samples
-    step @5 mrd base adreb;                            // d0 = ring[DEC + 400 + ADRS]
-    step @7 mrd base adreb nxadr, mems[0] = mem;       // d1 = the next word; MEMS[0] = d0
-    step @8 in = mems[0], acc = in * frc;              // d0 * f
-    step @9 in = mems[0], acc = in * one - acc, mems[1] = mem;   // d0 * (1 - f); MEMS[1] = d1
-    step @10 in = mems[1], acc = in * frc + acc;       // + d1 * f
-    step @11 efreg[0] += out;
+    @0 in = mixs[0], acc = in * one
+    @1 mwt now                                      // ring[DEC] = x
+    @2 in = mixs[1], acc = in * depth               // delay offset in 1/4096 sample units
+    @3 frc = out, adrs = out, shift wrap            // FRC = fraction, ADRS = whole samples
+    @5 mrd base adreb                               // d0 = ring[DEC + 400 + ADRS]
+    @7 mrd base adreb nxadr, mems[0] = mem          // d1 = the next word; MEMS[0] = d0
+    @8 in = mems[0], acc = in * frc                 // d0 * f
+    @9 in = mems[0], acc = in * one - acc, mems[1] = mem   // d0 * (1 - f); MEMS[1] = d1
+    @10 in = mems[1], acc = in * frc + acc          // + d1 * f
+    @11 efreg[0] += out
 }</code></pre>
-<p>With a constant 6432 on MIXS 1 the offset is 100.5 samples: an
-impulse comes out as 16368 at sample 500 and 16376 at sample 501.
+<p>A constant 6432 on MIXS 1 reaches the DSP as 6432 x 256 = 1,646,592;
+times 0.25 that is 411,648, so ADRS = 411,648 &gt;&gt; 12 = 100 and FRC
+= 2048 (one half). The tap sits 100.5 samples past <code>base</code>.
+Fed a stereo WAV with an impulse on the left and 6432 on the right,
+<code>run</code> gives 16368 at sample 500 and 16376 at sample 501.
 <code>VC_PS.EXB</code> builds its pitch shifter from the same idiom,
 with modulators on MIXS 6 to 9.</p>
 <h3 id="coefficient-slots">Coefficient slots</h3>
 <p>COEF is the only per-step constant, and the CPU can rewrite it while
-the program runs. SEGA's filter and parametric EQ modules rely on that
-for sweeping filters (SCSP/DSP Effect Module Specifications 2). The
-Linker could also attach coefficient table files (<code>.TBL</code>,
-0xA00 bytes) for its dynamic filter module (DSP Linker User's Manual 2);
-an EXB image has no room for them.</p>
-<p>Name slots with <code>coef NAME = value;</code> and let the parser
+the program runs. SEGA's filter module relies on that: "This module can
+be used as a dynamic filter by dynamically rewriting the filter
+coefficients with the sound CPU" (SEGA, ST-069, "Filter", page 9). The
+Linker could also attach coefficient table files to an executable: "data
+files containing binary data of the A00H size, and their extension is
+'.TBL'. They are used by the dynamic filter module" (SEGA, ST-070,
+chapter 2, "CoefTables", page 8). An EXB image has no room for them.</p>
+<p>Name slots with <code>coef NAME = value</code> and let the parser
 pick numbers, or pin them with <code>@n</code> when the CPU side needs
 fixed indexes. <code>disasm</code> prints slots by number, since an EXB
 image doesn't keep names.</p>
@@ -1150,9 +1749,9 @@ is <code>X * (raw &gt;&gt; 3) &gt;&gt; 12</code>. Gains at or above 1.0
 need the shifter: compute half the gain, then store with
 <code>x2clamp</code> (saturates) or <code>x2wrap</code> (wraps). EFREG
 receives the shifted value divided by 256, a 16-bit sample. In a kernel,
-a term gives <code>input * raw / 32768</code> output units, and a
-uniform alone adds <code>raw / 128</code>, because it multiplies the
-constant word 256.</p>
+a term gives <code>input * raw / 32768</code> output units, and a coef
+alone adds <code>raw / 128</code>, because it multiplies the constant
+word 256.</p>
 <h3 id="the-zero-word-and-float-rings">The zero word and float
 rings</h3>
 <p>In the float format the word 0 means +0.5 of full scale, so a cleared
@@ -1162,73 +1761,360 @@ encoding of zero (<code>scspdsp_pack(0)</code> in the model); on the
 Saturn, fill the ring the same way before you start the program. Rings
 read with <code>nofl</code> start at silence. SEGA's images use the
 float format throughout, and none of them sets NOFL or TABLE.</p>
-<h3 id="sega-images-as-examples">SEGA images as examples</h3>
-<p>The 7 SEGA images in <code>modules/sgl/DSP/</code> disassemble
-without <code>raw</code> steps, and the tests rebuild them byte for
-byte:</p>
+<h2 id="9-sound-ram-layout-and-ring-placement">9. Sound RAM layout and
+ring placement</h2>
+<p>Sound RAM is 512 KB, 262,144 words, at <code>0x25A00000</code> on the
+SH-2 and <code>0x000000</code> on the 68000. The DSP, the 68000 sound
+driver, the sample data and avr all share it, and nothing in the
+hardware keeps them apart. The ring is the part the DSP writes.</p>
+<h3 id="where-the-ring-sits">Where the ring sits</h3>
+<p>RBP is 6 bits in units of 4K words (8 KB), so it can start the ring
+at any of 64 positions, from byte offset 0 to <code>0x7E000</code>. The
+ring covers byte offsets <code>RBP x 0x2000</code> to
+<code>RBP x 0x2000 + ring bytes - 1</code>. Because the address is
+masked to the ring size before RBP is added, the ring doesn't need to be
+aligned to its own size; any 8 KB boundary works. Keep the whole ring
+inside the 512 KB. In the model an address past the end reads 0 and
+drops writes; the hardware behaviour is not known.</p>
+<p>A TABLE address is masked to 16 bits instead, so table reads and
+writes reach up to 64K words (128 KB) from RBP whatever the ring size.
+avr's engine 2 depends on this, and it is unverified on hardware (<a
+href="#12-hardware-and-simulator-status">chapter 12</a>).</p>
+<p>The EXB image holds RBL but not RBP. The loader chooses RBP and
+writes RBC.</p>
+<h3 id="rules-for-placing-a-ring">Rules for placing a ring</h3>
+<ol type="1">
+<li>Pick the ring size from the longest delay (<a
+href="#sample-rate-and-timing-arithmetic">Sample rate and timing
+arithmetic</a>).</li>
+<li>Find a free region of that size on an 8 KB boundary, away from the
+68000 vectors and program at the bottom of sound RAM, the driver's work
+area and the sample data.</li>
+<li>Write RBC with RBP = byte offset / <code>0x2000</code> and RBL = the
+size code from the image.</li>
+<li>Fill the ring with the float encoding of zero if the program reads
+it without <code>nofl</code>.</li>
+<li>Clear MPRO, load COEF and MADRS, then load MPRO, as calypone and avr
+do.</li>
+</ol>
+<h3 id="how-the-repos-drivers-use-sound-ram">How the repo's drivers use
+sound RAM</h3>
 <table>
 <thead>
 <tr class="header">
-<th>Image</th>
+<th>Owner</th>
+<th>Region (byte offsets)</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>avr engine 1</td>
+<td><code>0x000</code> to <code>0x3FF</code> 68000 vectors,
+<code>0x400</code> to <code>0x587</code> avr's 68000 program,
+<code>0x600</code> to <code>0x61B</code> shared block,
+<code>0x61C</code> to <code>0xFFF</code> stack</td>
+<td>Main ring at <code>0x4000</code>, <code>0x8000</code>,
+<code>0x10000</code> or <code>0x20000</code> for
+<code>AVR_RING_RBL</code> 0 to 3, with a parking ring right after
+it</td>
+</tr>
+<tr class="even">
+<td>avr engine 2</td>
+<td>A 128 KB window at <code>AVR_WINDOW_BASE</code>, default
+<code>0x5E000</code> to <code>0x7E000</code> (RBP 47)</td>
+<td>Takes only the DSP and the window. Its programs use TABLE
+addresses</td>
+</tr>
+<tr class="odd">
+<td>calypone</td>
+<td>Samples up to <code>0x7F000</code> by default</td>
+<td><code>pcm_reserve_top(offset)</code> lowers the end. calypone leaves
+RBC unset and refuses effect programs with MRD or MWT</td>
+</tr>
+</tbody>
+</table>
+<p>Beside calypone, call <code>pcm_reserve_top(avrWindowBase())</code>
+before you load samples, so samples stop below avr's window. A ring for
+your own effect needs the same treatment: reserve the top of sound RAM,
+then place the ring there.</p>
+<h3 id="segas-rule-for-loading-sound-ram">SEGA's rule for loading sound
+RAM</h3>
+<p>Stopping the sound CPU is allowed only while you load its program
+into sound RAM, through the SMPC's SNDOFF and SNDON commands. SEGA's
+bulletin adds to the SNDON entry: "Issue this command immediately
+(within 0.5 seconds) after loading of Sound CPU execution program is
+completed. If the Sound CPU is stopped and access to the sound RAM from
+the main system is delayed, the operation of the sound RAM and the SCSP
+is not guaranteed" (SEGA, ST-TECH-51, Restriction 2). Don't stop the
+68000 for a ring fill or a sample load: SEGA prohibits stopping it at
+any other time.</p>
+<h2 id="10-sega-effect-modules-and-sgls-exb-images">10. SEGA effect
+modules and SGL's EXB images</h2>
+<h3 id="the-effect-module-catalogue">The effect module catalogue</h3>
+<p>Yamaha's effect module specification lists the modules SEGA planned
+for the DSP Linker, each a fixed program fragment with its own step
+count and delay RAM. The table below is SEGA's (ST-069, section 2.0,
+pages 3 to 9). Values in parentheses are for the subset edition of a
+module, and SEGA marks every figure as tentative: "The values indicated
+in the following specifications for number of steps and Delay buffer RAM
+size are tentative and may be changed during the module development and
+evaluation stages" (SEGA, ST-069, section 2.0, note 2).</p>
+<table>
+<thead>
+<tr class="header">
+<th>Module</th>
+<th>Effect (SEGA's text)</th>
+<th>Steps</th>
+<th>Delay RAM (K words)</th>
+<th>Page</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Reverb</td>
+<td>Generates reverb.</td>
+<td>34 (28)</td>
+<td>15</td>
+<td>3</td>
+</tr>
+<tr class="even">
+<td>Early Reflection</td>
+<td>Generates Reverb-type effects using early reflection.</td>
+<td>100 (60)</td>
+<td>13</td>
+<td>3</td>
+</tr>
+<tr class="odd">
+<td>Echo (Delay)</td>
+<td>Generates echo sounds.</td>
+<td>20 (10)</td>
+<td>26 (13)</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>Pitch Shifter</td>
+<td>Generates three independently pitch-shifted sounds in addition to
+the direct sound.</td>
+<td>64 (32)</td>
+<td>15 (2)</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>Chorus</td>
+<td>Generates a chorus effect.</td>
+<td>22</td>
+<td>1</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>Flanger</td>
+<td>Generates a flanging effect.</td>
+<td>20</td>
+<td>2</td>
+<td>6</td>
+</tr>
+<tr class="odd">
+<td>Symphonic</td>
+<td>Generates complex chorus-type pitch changes.</td>
+<td>21</td>
+<td>1</td>
+<td>7</td>
+</tr>
+<tr class="even">
+<td>Surround</td>
+<td>Generates reverb.</td>
+<td>23</td>
+<td>15</td>
+<td>7</td>
+</tr>
+<tr class="odd">
+<td>Voice Cancel</td>
+<td>Reduces the volume level of the vocal band that is normally
+positioned in the center pan position.</td>
+<td>36</td>
+<td>0</td>
+<td>7</td>
+</tr>
+<tr class="even">
+<td>Auto Pan</td>
+<td>Moves sound image to the left/right.</td>
+<td>4</td>
+<td>0</td>
+<td>8</td>
+</tr>
+<tr class="odd">
+<td>Phaser</td>
+<td>Generates rotary speaker-type effect.</td>
+<td>22</td>
+<td>2</td>
+<td>8</td>
+</tr>
+<tr class="even">
+<td>Distortion</td>
+<td>Distorts the original sound.</td>
+<td>20</td>
+<td>0</td>
+<td>8</td>
+</tr>
+<tr class="odd">
+<td>Filter</td>
+<td>Cuts the specified frequency band.</td>
+<td>5</td>
+<td>0</td>
+<td>9</td>
+</tr>
+<tr class="even">
+<td>Parametric EQ</td>
+<td>Boosts or cuts frequencies around the specified frequency.</td>
+<td>5</td>
+<td>0</td>
+<td>9</td>
+</tr>
+</tbody>
+</table>
+<p>Some of SEGA's parameter ranges from the same pages: Echo delay time
+0.1 to 300 ms per channel and feedback -99 to +99%; Reverb time 0.3 s to
+several tens of seconds; Filter low pass, high pass or band pass from
+about 30 Hz to 15 kHz; Parametric EQ gain -12 to +12 dB. The Echo module
+is stereo in full and "mono (simulated stereo)" in the subset; the Early
+Reflection module is stereo in full and mono in the subset.</p>
+<p>Read the table as a budget. 128 steps hold a Reverb, an Echo, a
+Chorus and a Parametric EQ (34 + 20 + 22 + 5 = 81 steps) with 47 to
+spare, but their delay RAM (15 + 26 + 1 = 42K words) needs a 64K ring,
+128 KB of sound RAM. The Early Reflection module alone takes 100
+steps.</p>
+<h3 id="what-the-dsp-linker-did">What the DSP Linker did</h3>
+<p>The Linker joined modules into one DSP program in the order of their
+IDs: "Linking is performed in the order of module IDs" (SEGA, ST-070,
+chapter 4, "Module ID Reassignment", page 17). IDs had to increase from
+input to output; SEGA warns that otherwise "erroneous operations such as
+oscillation and changes in the sound quality could occur" (ST-070,
+chapter 4, "Module ID Assignment", page 15). The same rule holds for a
+hand-written step program: a step that reads TEMP or MEMS must come
+after the step that writes it in the same sample, or it reads last
+sample's value.</p>
+<p>Two more Linker rules apply to srldsp. The Link command "Checks the
+number of program steps and whether the available internal memory under
+the current algorithm structure exceeds the limitations imposed by
+hardware" (ST-070, chapter 2, "Process Menu", page 9), which is what
+<code>srldspc check</code> and <code>report</code> do. And mixing
+several outputs into one input needed a Mixer module (ST-070, chapter 4,
+"Connections", page 13); in a step program, that is a chain of
+<code>acc = ... + acc</code> steps.</p>
+<p>When you save, the Linker writes the link file (<code>.YLI</code>),
+the expanded executable (<code>.EXL</code>, with the program, ring size
+and coefficient tables) and the binary executable (<code>.EXB</code>)
+(ST-070, chapter 3, page 11). <a
+href="#appendix-c-exb-image-layout">Appendix C</a> gives the EXB
+layout.</p>
+<h3 id="sgls-exb-images">SGL's EXB images</h3>
+<p>SGL ships 7 EXB images in <code>modules/sgl/DSP/</code>. Each
+disassembles without <code>raw</code> steps and rebuilds byte for byte
+(<code>tests/run_tests.sh</code>):</p>
+<table>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>Header name</th>
 <th>Steps</th>
 <th>Ring</th>
-<th>Shows</th>
+<th>Memory steps</th>
+<th>Reads</th>
+<th>Writes EFREG</th>
+<th>What it does</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>DLY.EXB</code></td>
+<td><code>dly.EXB</code></td>
 <td>26</td>
 <td>16K</td>
-<td>Two ring delays with feedback, TEMP as one-sample delays</td>
+<td>5</td>
+<td>MIXS 0</td>
+<td>0, 1</td>
+<td>Stereo echo: taps at 12,286 and 11,263 samples (278.6 ms, 255.4 ms)
+with feedback, TEMP as one-sample delays</td>
 </tr>
 <tr class="even">
 <td><code>REVERB01.EXB</code></td>
+<td><code>Reverb01.EXB</code></td>
 <td>36</td>
 <td>16K</td>
-<td>12 memory steps: ring taps combined in TEMP</td>
+<td>12</td>
+<td>MIXS 0</td>
+<td>0, 1</td>
+<td>Reverb; the first echo of an impulse comes at sample 3,719 (84.3
+ms)</td>
 </tr>
 <tr class="odd">
 <td><code>REVERB02.EXB</code></td>
+<td><code>REVERB.EXB</code></td>
 <td>84</td>
 <td>32K</td>
-<td>33 memory steps</td>
+<td>33</td>
+<td>MIXS 0</td>
+<td>0, 1</td>
+<td>Longer reverb; the first echo of an impulse comes at sample 949
+(21.5 ms)</td>
 </tr>
 <tr class="even">
 <td><code>3BANDANA.EXB</code></td>
+<td><code>DSP - 3 Band Ana.EXB</code></td>
 <td>58</td>
 <td>none</td>
-<td>EXTS input, no memory steps</td>
+<td>0</td>
+<td>EXTS 0, 1</td>
+<td>9, 10, 11, 14, 15</td>
+<td>No memory steps; three outputs besides the stereo pair</td>
 </tr>
 <tr class="odd">
 <td><code>BOOTSE.EXB</code></td>
+<td><code>DSP - Jingle.EXB</code></td>
 <td>76</td>
 <td>32K</td>
-<td>17 memory steps</td>
+<td>17</td>
+<td>MIXS 0</td>
+<td>0 to 4</td>
+<td>Delay network with five outputs</td>
 </tr>
 <tr class="even">
 <td><code>SURROUND.EXB</code></td>
+<td><code>DSP - StereoSurround.EXB</code></td>
 <td>84</td>
 <td>32K</td>
-<td>EXTS input, 32 memory steps</td>
+<td>32</td>
+<td>EXTS 0, 1</td>
+<td>14, 15</td>
+<td>Stereo surround on the external input</td>
 </tr>
 <tr class="odd">
 <td><code>VC_PS.EXB</code></td>
+<td><code>DSP - VC+PitchS.EXB</code></td>
 <td>98</td>
 <td>32K</td>
-<td>EXTS input; interpolated taps with <code>frc</code>,
-<code>adrs = out</code>, <code>y = in</code>, <code>yhi</code></td>
+<td>10</td>
+<td>EXTS 0, 1, MIXS 6 to 9</td>
+<td>12 to 15</td>
+<td>Voice cancel and pitch shift; interpolated taps with
+<code>frc</code>, <code>adrs = out</code>, <code>y = in</code> and
+<code>yhi</code></td>
 </tr>
 </tbody>
 </table>
+<p>Steps is the last used step plus 1. The echo times come from
+<code>srldspc run FILE.exb --impulse</code>; <code>run</code> feeds only
+MIXS, so the three images that read EXTS stay silent there. The "What it
+does" column for <code>3BANDANA.EXB</code>, <code>BOOTSE.EXB</code> and
+<code>VC_PS.EXB</code> is inferred from the header name and the inputs
+and outputs; no SEGA document used here describes these files.</p>
 <pre><code>./srldspc.sh disasm ../../../modules/sgl/DSP/VC_PS.EXB -o /tmp/vc_ps.sdsp</code></pre>
-<p>SEGA's module list gives a sense of cost: echo 20 steps, chorus 22, a
-full reverb 34, a full pitch shifter 64, a filter or parametric EQ 5
-(SCSP/DSP Effect Module Specifications 2). The document marks these
-figures as tentative, and the shipped <code>DLY.EXB</code> and
-<code>REVERB01.EXB</code> take 26 and 36 steps.</p>
-<h2 id="saturn-integration-and-the-avr-interface">Saturn integration and
-the avr interface</h2>
+<p>The shipped images run longer than the catalogue's tentative figures:
+<code>DLY.EXB</code> takes 26 steps against the Echo module's 20, and
+<code>REVERB01.EXB</code> takes 36 against the Reverb module's 34.</p>
+<h2 id="11-saturn-integration-and-the-avr-interface">11. Saturn
+integration and the avr interface</h2>
 <h3 id="what-avr-does-for-you">What avr does for you</h3>
 <p>avr (<code>modules_extra/avr</code>) owns the DSP in engine 2 and
 runs kernels as lanes:</p>
@@ -1245,7 +2131,7 @@ fills the shared and counter COEF values.</li>
 <li><code>avrKernelMaxLanes(k, &amp;limiting)</code> gives the largest
 lane count and the resource that stops the next one.</li>
 <li><code>avrKernelCoefSlot(k, nLanes, uniform, lane, element)</code>
-gives the COEF index for one uniform element. Pass
+gives the COEF index for one coef element. Pass
 <code>SRLDSP_NAME_UNIFORM_X</code> as <code>uniform</code>.</li>
 <li><code>avrKernelMadrs(k, nLanes, n, inRegion, outRegion, constWord, counterWord, madrs)</code>
 fills the MADRS table so that element i of every region sits at region +
@@ -1267,26 +2153,52 @@ S2b, the game will still have to:</p>
 <ul>
 <li>Write sound RAM: the input arrays, the constant word (256) and the
 start value of the counter word, in avr's window.</li>
-<li>Set every per-lane uniform with <code>avrKernelCoefSlot</code>, and
+<li>Set every per-lane coef with <code>avrKernelCoefSlot</code>, and
 keep each value in [-1, 1).</li>
 <li>Wait for the batch: one element per lane per sample, so 735 elements
 take one 60 Hz frame.</li>
 <li>Do anything nonlinear (clamps, absolute values, divides) on the
 SH-2.</li>
 </ul>
-<p>For effect programs, avr's composer runs on the host only. The README
-lists what fits beside the geometry: <code>DLY.EXB</code> leaves room
-for 4 streams, <code>REVERB01.EXB</code> for 3, and the 84 to 98-step
-images for none.</p>
-<h3 id="loading-rules-from-sega">Loading rules from SEGA</h3>
-<p>Stopping the sound CPU is allowed only while you load its program
-into sound RAM, through the SMPC's SNDOFF and SNDON commands. SNDON must
-follow within 0.5 seconds of the end of the load, or SEGA does not
-guarantee sound RAM and SCSP operation. To reset the sound CPU and the
-SCSP, also go through the SMPC (Sega Saturn Technical Bulletin 51,
-Restrictions 1 and 2). avr engine 1 stops and restarts the 68K this way
-in <code>avrInit</code>; engine 2 doesn't touch the 68K.</p>
-<h2 id="hardware-and-simulator-status">Hardware and simulator
+<p>For effect programs, avr's composer runs on the host only. The avr
+README lists what fits beside the geometry: <code>DLY.EXB</code> leaves
+room for 4 streams, <code>REVERB01.EXB</code> for 3,
+<code>3BANDANA.EXB</code> for 2, <code>BOOTSE.EXB</code> for 1, and the
+84 to 98-step images for none.</p>
+<p>Getting EFREG to the speakers is also yours. <code>avrInit</code>
+leaves MVOL at 0 and doesn't key any slots; the caller sets MVOL and the
+EFSDL and EFPAN of the slots that match the EFREG outputs it writes.</p>
+<h3 id="rules-from-sega">Rules from SEGA</h3>
+<p>The 68000 sound CPU has its own restrictions. "The following
+instructions codes cannot be used in programs for the 68000 Sound CPU
+installed in the Sega Saturn" lists two: RESET and TAS. To reset the
+sound CPU and the SCSP, "always have the SMPC issue the reset command
+from the main system" (SEGA, ST-TECH-51, Restriction 1). Stopping the
+sound CPU is allowed only during a program load, through SNDOFF and
+SNDON, as <a href="#segas-rule-for-loading-sound-ram">chapter 9</a>
+describes (ST-TECH-51, Restriction 2). avr engine 1 stops and restarts
+the 68000 this way in <code>avrInit</code>; engine 2 doesn't touch the
+68000.</p>
+<p>The SCSP can interrupt the SH-2 through the SCU: the Sound Request
+interrupt is bit 6 of the SCU interrupt registers, vector 0x46, level 9
+(SEGA, ST-097, section 2.2, Table 2.1). SEGA's example use: "to display
+the volume level meter on the screen when a CD (Compact Disk) is
+connected, interrupt from SCSP is used and reported to the main"
+(ST-097, section 2.2, "Sound-Request Interrupt").</p>
+<p>SEGA's development standards set three sound requirements that affect
+a DSP effect:</p>
+<ul>
+<li>"Always include a sound output setting to switch between stereo and
+mono audio output" (SEGA, ST-151, section 7.2). An effect that writes a
+stereo pair must still sound right when the mix is mono, so check that
+the left and right outputs don't cancel.</li>
+<li>"Sound must be disabled during pause" (ST-151, section 8.3.4). A
+reverb or echo tail keeps sounding from the ring after the slots stop;
+set the effect level to 0, or clear the ring, when the game pauses.</li>
+<li>"Audio should be present during the demonstration" (ST-151, section
+5.3).</li>
+</ul>
+<h2 id="12-hardware-and-simulator-status">12. Hardware and simulator
 status</h2>
 <h3 id="what-the-model-covers">What the model covers</h3>
 <p><code>scspdsp_sim.c</code> follows MAME's <code>scspdsp.cpp</code>
@@ -1311,6 +2223,7 @@ RBL.</li>
 <li>The MRD to IWT latency: 2 steps in the checker, 1 in the model.</li>
 <li>Whether ACC and the other registers keep their values from one
 sample to the next.</li>
+<li>What a ring address past the end of sound RAM does.</li>
 <li>Every srldsp program and kernel: none has run on a Saturn or an
 emulator with a DSP model.</li>
 <li>avr engine 2's start write race, and the composer's output on real
@@ -1328,14 +2241,544 @@ with <code>--nofl-bit 15</code> and change <code>DSP_NOFL_SHIFT</code>
 in avr. Kernel headers record their bit, and <code>avrKernelBuild</code>
 moves it, so old headers keep working. SEGA's images never set NOFL, so
 their round trips don't depend on the answer.</p>
-<h2 id="pitfalls-and-faq">Pitfalls and FAQ</h2>
+<h2 id="13-troubleshooting">13. Troubleshooting</h2>
+<h3 id="debugging-checklist">Debugging checklist</h3>
+<p>Work through these in order when a program builds but sounds
+wrong.</p>
+<ol type="1">
+<li>Run <code>srldspc.sh check FILE.sdsp</code> without <code>-q</code>
+and read every warning. A warning about IWT timing, unused bits or a
+missing <code>ring</code> line often names the fault.</li>
+<li>Build and read the <code>.lst</code> file. Each line shows the step
+number, the word and the canonical text; compare it with what you meant,
+step by step.</li>
+<li>Check every store: the step that stores a result must come right
+after the step that computed it.</li>
+<li>Check every memory step: odd step number, and its
+<code>mems[k] = mem</code> at least 2 steps later.</li>
+<li>Check that every step that reads INPUTS has its own
+<code>in =</code> field. Without one, it reads MEMS 0.</li>
+<li>Check the shift mode of every step with <code>adrs = out</code>:
+<code>wrap</code> applies to every store in that step.</li>
+<li>Run <code>srldspc.sh run FILE.sdsp --impulse</code> and look at the
+first non-zero samples of EFREG 0 and 1. The sample number of each echo
+gives the delay in samples; divide by 44.1 for milliseconds.</li>
+<li>For a ring read without <code>nofl</code>, make sure the ring starts
+filled with the float encoding of zero; <code>run</code> does this, the
+Saturn does not.</li>
+<li>For a program that reads EXTS, test the logic with MIXS first:
+<code>run</code> feeds only MIXS 0 and 1.</li>
+<li>For a kernel, run <code>report</code> and compare the steps and
+lanes with what you expect from the cost table in <a
+href="#what-folds-at-compile-time-and-what-costs-steps">chapter 2</a>.
+Build it with the functions written out and compare the listings.</li>
+<li>On the Saturn, check RBC (RBP and RBL), MVOL, and the effect send
+and pan of the slots that play your EFREG outputs before you suspect the
+program.</li>
+</ol>
+<h3 id="checker-messages">Checker messages</h3>
+<p>Diagnostics print as <code>FILE:LINE:COL: error: TEXT</code> or
+<code>FILE:LINE:COL: warning: TEXT</code>. Warnings don't stop a build;
+<code>-q</code> hides them. The text comes from
+<code>tool/lexer.cpp</code>, <code>tool/scsp.cpp</code>,
+<code>tool/kernel_scsp.cpp</code> and <code>tool/main.cpp</code>;
+capitals stand for values.</p>
+<h4 id="both-layers">Both layers</h4>
+<table>
+<thead>
+<tr class="header">
+<th>Message</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>'target' is gone: the file extension picks the dialect</code></td>
+<td>A <code>target scsp</code> line from the old syntax</td>
+<td>Delete the line</td>
+</tr>
+<tr class="even">
+<td><code>unterminated comment</code>, <code>unterminated string</code>,
+<code>unknown escape in string</code>,
+<code>unexpected character 'C'</code></td>
+<td>Lexer</td>
+<td>Close the comment or string; strings take <code>\"</code>,
+<code>\\</code>, <code>\xNN</code></td>
+</tr>
+<tr class="odd">
+<td><code>expected end of line or ';'</code></td>
+<td>Extra words after a complete statement, such as
+<code>mrd tap +adrs +1</code></td>
+<td>Remove the extra words</td>
+</tr>
+<tr class="even">
+<td><code>unknown name 'X'</code></td>
+<td>A name that is not a <code>const</code>, loop variable,
+<code>let</code>, parameter or COEF name in scope</td>
+<td>Declare it, or pass <code>-D X=VALUE</code></td>
+</tr>
+<tr class="odd">
+<td><code>bit operators need whole numbers</code>,
+<code>remainder by zero</code>,
+<code>shift count must be 0..62</code></td>
+<td>Constant expression</td>
+<td>Use whole numbers and a valid count</td>
+</tr>
+<tr class="even">
+<td><code>X must be a whole number</code>,
+<code>X N is out of range LO..HI</code></td>
+<td>An index, step number, array size or value</td>
+<td>Use a whole number in the range shown</td>
+</tr>
+<tr class="odd">
+<td><code>match needs a '_' arm</code>,
+<code>expected a number, a range or '_'</code>,
+<code>expected a number after '..'</code></td>
+<td><code>match</code></td>
+<td>Add <code>_ =&gt; ...</code>; patterns are numbers or
+<code>lo..hi</code></td>
+</tr>
+<tr class="even">
+<td><code>expected 'else'</code></td>
+<td><code>if</code> without <code>else</code></td>
+<td>Add an <code>else</code> branch</td>
+</tr>
+</tbody>
+</table>
+<h4 id="steps-layer-errors">Steps layer errors</h4>
+<table>
+<thead>
+<tr class="header">
+<th>Message</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>'step' is gone: write '@N fields', or just the fields for the next step</code></td>
+<td>Old <code>step</code> keyword</td>
+<td>Delete <code>step</code></td>
+</tr>
+<tr class="even">
+<td><code>asm { } holds SCU code: .sdsp files target the SCSP; move it to a .udsp file</code></td>
+<td>An <code>asm</code> block in a <code>.sdsp</code> file</td>
+<td>Move it to a <code>.udsp</code> file</td>
+</tr>
+<tr class="odd">
+<td><code>unknown declaration 'X'</code></td>
+<td>Unknown top-level word, including <code>effect</code> and
+<code>fn</code></td>
+<td>Use <code>name</code>, <code>ring</code>, <code>hdr</code>,
+<code>const</code>, <code>coef</code>, <code>madrs</code> or
+<code>steps</code></td>
+</tr>
+<tr class="even">
+<td><code>EXB name is longer than 32 bytes</code></td>
+<td><code>name</code></td>
+<td>Shorten it</td>
+</tr>
+<tr class="odd">
+<td><code>ring size must be 8k, 16k, 32k or 64k words</code></td>
+<td><code>ring</code></td>
+<td>Use one of the four sizes</td>
+</tr>
+<tr class="even">
+<td><code>header bytes 0..32 are set with name and ring</code></td>
+<td><code>hdr[n]</code> with n below 33</td>
+<td>Use <code>name</code> or <code>ring</code></td>
+</tr>
+<tr class="odd">
+<td><code>COEF V is outside [-1, 1); scale the result with 'shift x2clamp' or split the gain</code></td>
+<td>Decimal COEF</td>
+<td>Halve it and store with <code>shift x2clamp</code></td>
+</tr>
+<tr class="even">
+<td><code>COEF raw value out of 16-bit range</code></td>
+<td>Integer COEF</td>
+<td>Use -32768 to 65535</td>
+</tr>
+<tr class="odd">
+<td><code>COEF N is already set</code>,
+<code>MADRS N is already set</code></td>
+<td>Two declarations for one slot</td>
+<td>Pick another slot</td>
+</tr>
+<tr class="even">
+<td><code>no free COEF slot</code>, <code>no free MADRS slot</code></td>
+<td>All 64 COEF or 32 MADRS slots taken</td>
+<td>Share values or reuse slots</td>
+</tr>
+<tr class="odd">
+<td><code>unknown MADRS name 'X'</code>, <code>unknown field 'X'</code>,
+<code>unknown shift mode 'X'</code></td>
+<td>Undefined word; <code>shift x2</code> is no longer accepted</td>
+<td>Declare the name; write <code>shift x2clamp</code></td>
+</tr>
+<tr class="even">
+<td><code>X is set twice in step N (first at column C)</code></td>
+<td>A repeated field (<code>in</code>, <code>acc</code>,
+<code>memory operation</code>, <code>mems write</code>,
+<code>shift</code> and others)</td>
+<td>One of each per step</td>
+</tr>
+<tr class="odd">
+<td><code>TRA: temp[A] and temp[B] in one step (X and B share the TEMP read address); first at column C</code></td>
+<td>Two TEMP reads</td>
+<td>Use the same <code>temp[n]</code> for X and B, or split the
+step</td>
+</tr>
+<tr class="even">
+<td><code>X must be 'in' or temp[n]</code>,
+<code>Y must be frc, coef[n], a COEF name, yhi or ylo</code>,
+<code>B must be acc, temp[n] or 0</code>,
+<code>'- 0' is not a valid B operand</code></td>
+<td><code>acc</code> operands</td>
+<td>Use an operand from the list</td>
+</tr>
+<tr class="odd">
+<td><code>mrd on even step N: memory operations run only on odd steps</code>
+(or <code>mwt</code>)</td>
+<td>Memory field on an even step</td>
+<td>Pin the step with an odd <code>@n</code> or put
+<code>align odd</code> before it</td>
+</tr>
+<tr class="even">
+<td><code>adrs = out needs 'shift wrap' (...)</code>,
+<code>adrs = in cannot use 'shift wrap' (...)</code></td>
+<td>ADRS source</td>
+<td>Add or remove <code>shift wrap</code></td>
+</tr>
+<tr class="odd">
+<td><code>raw must be the only field of a step</code>,
+<code>expected a 64-bit hex word</code></td>
+<td><code>raw</code></td>
+<td>Put <code>raw</code> alone on its line, with a hex word</td>
+</tr>
+<tr class="even">
+<td><code>step N is beyond the 128 steps of the DSP</code>,
+<code>step N is already written (line L)</code></td>
+<td>Step numbers</td>
+<td>Fix <code>@n</code> or the <code>nop</code> count</td>
+</tr>
+<tr class="odd">
+<td><code>step N: IRA 0xNN is not a valid input</code>,
+<code>step N: MRD and MWT in one step</code></td>
+<td>Words from <code>raw</code> or an image</td>
+<td>Fix the word</td>
+</tr>
+<tr class="even">
+<td><code>expected '@N', a field, nop or align</code>,
+<code>expected a field</code>,
+<code>expected mems[n], mixs[n] or exts[n]</code>,
+<code>expected madrs[n] or a MADRS name</code>,
+<code>expected 'in' or 'out'</code>,
+<code>expected clamp, x2clamp, x2wrap or wrap</code>,
+<code>missing '}' for steps block</code></td>
+<td>Syntax inside <code>steps { }</code></td>
+<td>Compare the line with the field's entry in chapter 4</td>
+</tr>
+</tbody>
+</table>
+<h4 id="steps-layer-warnings">Steps layer warnings</h4>
+<table>
+<thead>
+<tr class="header">
+<th>Message</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>COEF V stored as Q (13-bit steps of 1/4096)</code></td>
+<td>Decimal COEF rounded</td>
+<td>Accept it, or pick a multiple of 1/4096</td>
+</tr>
+<tr class="even">
+<td><code>COEF low 3 bits are not stored by the hardware</code></td>
+<td>Integer COEF with bits 0 to 2 set, or a whole-number
+<code>const</code> used as a fraction</td>
+<td>Clear the bits; write fractions directly (see the <code>const</code>
+Note in chapter 4)</td>
+</tr>
+<tr class="odd">
+<td><code>step N sets bits that no field uses (0xMASK)</code></td>
+<td>Bit 63, 44, 7 or the free NOFL position</td>
+<td>Check the <code>raw</code> word and <code>--nofl-bit</code></td>
+</tr>
+<tr class="even">
+<td><code>step N: memory operation on an even step does nothing</code></td>
+<td>From <code>raw</code> or an image</td>
+<td>Move it to an odd step</td>
+</tr>
+<tr class="odd">
+<td><code>step N: IWT with no earlier MRD in this program (...)</code></td>
+<td><code>mems[n] = mem</code> before any <code>mrd</code></td>
+<td>Add or move the <code>mrd</code></td>
+</tr>
+<tr class="even">
+<td><code>step N: IWT is 1 step after the MRD at step M; the manual needs 2</code></td>
+<td>IWT too close</td>
+<td>Move <code>mems[n] = mem</code> 1 step later</td>
+</tr>
+<tr class="odd">
+<td><code>memory operations use the ring (TABLE = 0) but no 'ring' size is declared; the ring is 8k words</code></td>
+<td>Missing <code>ring</code></td>
+<td>Add a <code>ring</code> line</td>
+</tr>
+</tbody>
+</table>
+<h4 id="kernel-layer-errors">Kernel layer errors</h4>
+<table>
+<thead>
+<tr class="header">
+<th>Message</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>'in' is gone: the type says where a value lives. ...</code>
+(also <code>'out'</code>, <code>'uniform'</code>,
+<code>'shared'</code>)</td>
+<td>An old parameter keyword</td>
+<td>Write <code>x: i16</code>, <code>m: coef[3][4]</code> or
+<code>l: shared coef[3]</code>, and name outputs after
+<code>-&gt;</code>. For <code>shared uniform l: coef</code>, the message
+names <code>shared</code>, but only its position changed: write
+<code>l: shared coef</code></td>
+</tr>
+<tr class="even">
+<td><code>expected '-&gt;': a kernel names its outputs after the parameters, as in '-&gt; o: i16[3]'</code></td>
+<td>No outputs</td>
+<td>Add <code>-&gt; NAME: i16...</code></td>
+</tr>
+<tr class="odd">
+<td><code>a kernel and a steps block cannot share a file: move the steps block to its own .sdsp file</code></td>
+<td>Both in one file</td>
+<td>Split the file</td>
+</tr>
+<tr class="even">
+<td><code>expected 'kernel'</code>,
+<code>one kernel per file</code></td>
+<td>File shape; a <code>fn</code> after the kernel also gives
+<code>one kernel per file</code></td>
+<td>One kernel, with every <code>fn</code> before it</td>
+</tr>
+<tr class="odd">
+<td><code>shared on a stream: only a coef can be shared</code>,
+<code>an output is a stream: i16 or i16[n]</code>,
+<code>expected i16, i16[n] or coef</code>,
+<code>f16 elements are not supported yet; use i16</code></td>
+<td>Types</td>
+<td>Use <code>i16</code> for streams and <code>coef</code> or
+<code>shared coef</code> for coefficients</td>
+</tr>
+<tr class="even">
+<td><code>'X' is declared twice</code></td>
+<td>A parameter, <code>let</code> or <code>fn</code> name used
+twice</td>
+<td>Rename one</td>
+</tr>
+<tr class="odd">
+<td><code>a kernel needs at least one in array</code> (or
+<code>out array</code>)</td>
+<td>No <code>i16</code> parameter, or no output</td>
+<td>Add one</td>
+</tr>
+<tr class="even">
+<td><code>'X' is an input and cannot be written</code>,
+<code>'X' is an output and cannot be read</code>,
+<code>unknown output 'X'</code></td>
+<td>Direction</td>
+<td>Assign only outputs; read only parameters</td>
+</tr>
+<tr class="odd">
+<td><code>X[N] is assigned twice</code>,
+<code>output 'X' is never assigned</code>,
+<code>output X[N] is never assigned</code></td>
+<td>Assignments</td>
+<td>Assign each output element once</td>
+</tr>
+<tr class="even">
+<td><code>'X' is an array: index every element</code>,
+<code>this is not an array</code></td>
+<td>Indexing</td>
+<td>Index every dimension of an array, and nothing else</td>
+</tr>
+<tr class="odd">
+<td><code>two inputs cannot be multiplied: each term is one coefficient times one input</code></td>
+<td>Input times input</td>
+<td>Use a steps program with <code>y = in</code></td>
+</tr>
+<tr class="even">
+<td><code>each term is one coefficient times one input</code></td>
+<td>For example, a literal times a coef</td>
+<td>Pass the product as one coef</td>
+</tr>
+<tr class="odd">
+<td><code>an input alone needs a coefficient: COEF cannot reach 1.0, so write 0.5 * x |&gt; x2clamp</code></td>
+<td><code>o = x</code></td>
+<td>Write <code>0.5 * x |&gt; x2clamp</code></td>
+</tr>
+<tr class="even">
+<td><code>a bare number is not a term: use a uniform for a translation, or number * input</code></td>
+<td><code>+ 3</code></td>
+<td>Use a coef for a translation</td>
+</tr>
+<tr class="odd">
+<td><code>a uniform cannot be negated here: ...</code>,
+<code>a subtracted uniform is not supported: ...</code>,
+<code>negate the coefficient, not the input: write -0.5 * x</code></td>
+<td>Signs</td>
+<td>Store the negative value in the coef; negate literals only</td>
+</tr>
+<tr class="even">
+<td><code>'OP' needs constants: a term is one coefficient times one input</code>,
+<code>'!' needs a constant</code>, <code>expected a constant</code></td>
+<td>An operator other than <code>+ - *</code> on terms</td>
+<td>Fold the value to a constant first</td>
+</tr>
+<tr class="odd">
+<td><code>coefficient V is outside [-1, 1): COEF cannot reach 1.0; scale with '|&gt; x2clamp' or split the term</code></td>
+<td>Literal out of range</td>
+<td>Halve it and end with <code>|&gt; x2clamp</code></td>
+</tr>
+<tr class="even">
+<td><code>a shift mode can only end the expression of an output</code></td>
+<td>A shift stage inside a <code>let</code>, <code>fn</code>, argument
+or branch</td>
+<td>Move it to the end of the output's line</td>
+</tr>
+<tr class="odd">
+<td><code>a shift mode ends the pipeline: put '|&gt; NAME' last</code></td>
+<td>A stage after the shift mode</td>
+<td>Put the shift mode last</td>
+</tr>
+<tr class="even">
+<td><code>'shift' is gone: end the pipeline with '|&gt; x2clamp'</code></td>
+<td>Old <code>shift</code> suffix</td>
+<td>Write <code>|&gt; x2clamp</code></td>
+</tr>
+<tr class="odd">
+<td><code>unknown function 'X'</code></td>
+<td>No <code>fn</code> of that name before this point, or a call to
+<code>abs</code>, <code>min</code> or <code>max</code></td>
+<td>Declare the <code>fn</code> before the kernel</td>
+</tr>
+<tr class="even">
+<td><code>fn 'X' calls itself: fns are inlined and cannot recurse</code></td>
+<td>Recursion</td>
+<td>Unroll by hand or with <code>for</code></td>
+</tr>
+<tr class="odd">
+<td><code>fn 'X' takes N argument(s), not M</code></td>
+<td>Argument count; in a pipeline the left side is the first
+argument</td>
+<td>Count the piped value</td>
+</tr>
+<tr class="even">
+<td><code>argument 'P' of 'F' must be ...</code> (an <code>i16[N]</code>
+input, an <code>i16</code> input element, a coef element, a coef array
+of the same shape, or a value)</td>
+<td>Argument type</td>
+<td>Pass a value of the declared shape</td>
+</tr>
+<tr class="odd">
+<td><code>fn 'X' is declared twice</code>,
+<code>expected i16, coef or val</code>,
+<code>expected the body of the fn</code>,
+<code>expected the end of the fn body</code></td>
+<td><code>fn</code> declaration</td>
+<td>Check the parameter types and the <code>=</code> body</td>
+</tr>
+<tr class="even">
+<td><code>match needs a whole number</code></td>
+<td>Selector</td>
+<td>Fold the selector to an integer</td>
+</tr>
+<tr class="odd">
+<td><code>expected 'in'</code>,
+<code>loop start N is out of range -1000..100000</code>,
+<code>loops unroll to more than 4096 iterations</code></td>
+<td><code>for</code></td>
+<td>Fix the loop</td>
+</tr>
+<tr class="even">
+<td><code>expected an output name</code></td>
+<td>A kernel statement that doesn't start with an output,
+<code>let</code>, <code>for</code> or <code>const</code>, such as a line
+that starts with <code>+</code></td>
+<td>Join the line to the one before, with the operator at the end of
+that line</td>
+</tr>
+<tr class="odd">
+<td><code>the lane needs more than 64 steps</code>,
+<code>the kernel needs more COEF slots than the DSP has</code></td>
+<td>Size</td>
+<td>Split the kernel</td>
+</tr>
+<tr class="even">
+<td><code>the kernel does not fit the DSP even with one lane</code></td>
+<td>Printed by the command, with the resource table</td>
+<td>Reduce inputs, outputs or terms</td>
+</tr>
+</tbody>
+</table>
+<p>The kernel layer has one warning:
+<code>coefficient V stored as Q (13-bit steps of 1/4096)</code>.</p>
+<h4 id="command-messages">Command messages</h4>
+<table>
+<thead>
+<tr class="header">
+<th>Message</th>
+<th>Cause</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>srldspc: run does not take a kernel yet</code>,
+<code>srldspc: disasm does not take a kernel yet</code></td>
+<td>Planned for S2b</td>
+</tr>
+<tr class="even">
+<td><code>srldspc: report reads an .sdsp file with a kernel</code></td>
+<td><code>report</code> on a step program</td>
+</tr>
+<tr class="odd">
+<td><code>srldspc: build takes an .sdsp source (use check or run for .exb)</code></td>
+<td><code>build</code> on an EXB image</td>
+</tr>
+<tr class="even">
+<td><code>srldspc: disasm reads an .exb image</code></td>
+<td><code>disasm</code> on a source</td>
+</tr>
+<tr class="odd">
+<td><code>an EXB image is 1344 bytes, this file is N</code>,
+<code>EXB ring byte (offset 32) is above 3</code></td>
+<td>Not an EXB image</td>
+</tr>
+<tr class="even">
+<td><code>FILE: N step(s) have no field form and are written as raw</code></td>
+<td><code>disasm</code> note, not an error</td>
+</tr>
+<tr class="odd">
+<td><code>srldspc: --nofl-bit must be 8 or 15</code></td>
+<td>Option value</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pitfalls-and-questions">Pitfalls and questions</h3>
 <ul>
 <li>Every step writes ACC, including steps with no <code>acc</code>
 field and all-zero steps. Store a result in the very next step.</li>
 <li>Without an <code>in</code> field, INPUTS is MEMS 0. Name the input
 in every step that reads it.</li>
 <li>Memory steps run only on odd steps. Pin them with <code>@n</code> or
-put <code>align odd;</code> before them.</li>
+put <code>align odd</code> before them.</li>
 <li>TEMP rotates with DEC: a value written to <code>temp[n]</code> is
 <code>temp[n + 1]</code> one sample later.</li>
 <li>A float ring that starts at zero plays +0.5 of full scale. Fill it
@@ -1344,7 +2787,11 @@ with the float encoding of zero, or use <code>nofl</code>.</li>
 <code>wrap</code> on every store in its step, including
 <code>temp</code>, <code>efreg</code> and <code>mwt</code>.</li>
 <li>COEF stops at 4095/4096. For a gain of 1, use 0.5 with
-<code>shift x2clamp</code>.</li>
+<code>shift x2clamp</code>, or <code>|&gt; x2clamp</code> in a
+kernel.</li>
+<li>A line that starts with <code>+</code> or <code>-</code> starts a
+new statement. Break a long sum after the operator, not before it.</li>
+<li>A <code>let</code> used twice costs its terms twice.</li>
 </ul>
 <h4 id="how-do-i-multiply-two-signals">How do I multiply two
 signals?</h4>
@@ -1365,14 +2812,211 @@ give more lanes.</p>
 calypone?</h4>
 <p>Only if no step uses MRD or MWT, avr is not in the build, and you
 write the last 1280 bytes of the EXB image to a CD file. See <a
-href="#building-running-and-loading">building, running and
+href="#building-running-and-loading">Building, running and
 loading</a>.</p>
 <h4 id="where-did-the-names-go-after-disasm">Where did the names go
 after <code>disasm</code>?</h4>
 <p>EXB images keep numbers only. <code>disasm</code> writes
 <code>coef[n]</code> and <code>madrs[n]</code> and leaves out zero COEF
 and MADRS slots.</p>
-<h2 id="appendix-a-complete-field-table">Appendix A: complete field
+<h2 id="appendix-a-v4-quick-reference">Appendix A: v4 quick
+reference</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Form</th>
+<th>Layer</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>// text</code>, <code>/* text */</code></td>
+<td>both</td>
+<td>Comments</td>
+</tr>
+<tr class="even">
+<td>newline or <code>;</code></td>
+<td>both</td>
+<td>Ends a statement; a newline after an operator, <code>,</code>,
+<code>=</code> or <code>|&gt;</code>, or inside <code>(</code>
+<code>[</code>, continues it</td>
+</tr>
+<tr class="odd">
+<td><code>const NAME = expr</code></td>
+<td>both</td>
+<td>Compile-time number; <code>-D NAME=VALUE</code> overrides it</td>
+</tr>
+<tr class="even">
+<td><code>if c { a } else { b }</code>,
+<code>match c { 1 =&gt; a, 2..4 =&gt; b, _ =&gt; d }</code></td>
+<td>both</td>
+<td>Compile-time choice; only the chosen branch counts</td>
+</tr>
+<tr class="odd">
+<td><code>name "TEXT"</code></td>
+<td>steps</td>
+<td>EXB name, 32 bytes at most</td>
+</tr>
+<tr class="even">
+<td><code>ring 8k | 16k | 32k | 64k</code></td>
+<td>steps</td>
+<td>Ring size (RBL)</td>
+</tr>
+<tr class="odd">
+<td><code>hdr[n] = v</code></td>
+<td>steps</td>
+<td>Header byte 33 to 63</td>
+</tr>
+<tr class="even">
+<td><code>coef NAME = v</code>, <code>coef NAME @n = v</code>,
+<code>coef[n] = v</code></td>
+<td>steps</td>
+<td>COEF slot; <code>0.5</code> is a fraction, <code>0x4000</code> is
+raw</td>
+</tr>
+<tr class="odd">
+<td><code>madrs NAME = v</code>, <code>madrs NAME @n = v</code>,
+<code>madrs[n] = v</code></td>
+<td>steps</td>
+<td>MADRS slot, 0 to <code>0xFFFF</code></td>
+</tr>
+<tr class="even">
+<td><code>steps { ... }</code></td>
+<td>steps</td>
+<td>The program, one line per step</td>
+</tr>
+<tr class="odd">
+<td><code>@n fields</code> or <code>fields</code></td>
+<td>steps</td>
+<td>One step: pinned, or after the previous one</td>
+</tr>
+<tr class="even">
+<td><code>nop [n]</code>, <code>align odd</code></td>
+<td>steps</td>
+<td>Skip n steps; skip to an odd step</td>
+</tr>
+<tr class="odd">
+<td><code>raw 0xWORD</code></td>
+<td>steps</td>
+<td>A whole 64-bit word, alone on its step</td>
+</tr>
+<tr class="even">
+<td><code>in = mems[n] | mixs[n] | exts[n]</code></td>
+<td>steps</td>
+<td>INPUTS (IRA)</td>
+</tr>
+<tr class="odd">
+<td><code>acc = X * Y [+ B | - B]</code></td>
+<td>steps</td>
+<td>X <code>in</code>, <code>temp[n]</code>; Y <code>frc</code>,
+<code>coef[n]</code>, COEF name, <code>yhi</code>, <code>ylo</code>; B
+<code>acc</code>, <code>temp[n]</code>, <code>0</code></td>
+</tr>
+<tr class="even">
+<td><code>y = in</code></td>
+<td>steps</td>
+<td>Y_REG = INPUTS</td>
+</tr>
+<tr class="odd">
+<td><code>temp[n] = out</code>, <code>efreg[n] += out</code>,
+<code>frc = out</code></td>
+<td>steps</td>
+<td>Stores of the shifter output</td>
+</tr>
+<tr class="even">
+<td><code>adrs = in</code>, <code>adrs = out</code></td>
+<td>steps</td>
+<td>ADRS_REG; <code>out</code> needs <code>shift wrap</code></td>
+</tr>
+<tr class="odd">
+<td><code>mrd ADDR [table] [nofl] [adreb] [nxadr]</code>,
+<code>mwt ...</code></td>
+<td>steps</td>
+<td>Sound RAM read or write, odd steps only</td>
+</tr>
+<tr class="even">
+<td><code>mems[n] = mem</code></td>
+<td>steps</td>
+<td>Latched read into MEMS, 2 or more steps after <code>mrd</code></td>
+</tr>
+<tr class="odd">
+<td><code>shift clamp | x2clamp | x2wrap | wrap</code></td>
+<td>steps</td>
+<td>Shifter mode for every store in the step</td>
+</tr>
+<tr class="even">
+<td><code>fn NAME(p: TYPE, ...) = expr</code></td>
+<td>kernel</td>
+<td>Inline function; types <code>i16</code>, <code>i16[n]</code>,
+<code>coef</code>, <code>coef[a]...</code>, <code>val</code></td>
+</tr>
+<tr class="odd">
+<td><code>kernel NAME(p: TYPE, ...) -&gt; o: i16[n] { }</code></td>
+<td>kernel</td>
+<td>One per file; several outputs as
+<code>-&gt; (o: i16[3], w: i16)</code></td>
+</tr>
+<tr class="even">
+<td><code>x: i16</code>, <code>x: i16[n]</code></td>
+<td>kernel</td>
+<td>Stream in sound RAM, n 1 to 31</td>
+</tr>
+<tr class="odd">
+<td><code>m: coef</code>, <code>m: coef[a][b]</code></td>
+<td>kernel</td>
+<td>COEF per lane, dimensions 1 to 64</td>
+</tr>
+<tr class="even">
+<td><code>l: shared coef[a]</code></td>
+<td>kernel</td>
+<td>COEF shared by all lanes</td>
+</tr>
+<tr class="odd">
+<td><code>o[i] = expr</code></td>
+<td>kernel</td>
+<td>Output element, assigned once</td>
+</tr>
+<tr class="even">
+<td><code>let NAME = expr</code></td>
+<td>kernel</td>
+<td>Name for a number or sum of terms; costs per use</td>
+</tr>
+<tr class="odd">
+<td><code>for i in a..b { }</code></td>
+<td>kernel</td>
+<td>Unrolled; <code>b</code> is exclusive</td>
+</tr>
+<tr class="even">
+<td><code>c * x</code>, <code>x * c</code>, a coef alone</td>
+<td>kernel</td>
+<td>One term, one multiply-add step</td>
+</tr>
+<tr class="odd">
+<td><code>x |&gt; f(a)</code></td>
+<td>kernel</td>
+<td><code>f(x, a)</code></td>
+</tr>
+<tr class="even">
+<td><code>expr |&gt; x2clamp</code></td>
+<td>kernel</td>
+<td>Output shift mode; last stage only; default <code>clamp</code></td>
+</tr>
+<tr class="odd">
+<td><code>{ let a = e; expr }</code></td>
+<td>kernel</td>
+<td>Block with a value</td>
+</tr>
+<tr class="even">
+<td><code>srldspc.sh check | build | report | run | disasm FILE</code></td>
+<td>tool</td>
+<td><code>-D NAME=VALUE</code>, <code>--nofl-bit 8|15</code>,
+<code>-q</code>, <code>-o DIR</code>, <code>--in</code>,
+<code>--out</code>, <code>--impulse</code>, <code>--tail</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="appendix-b-complete-field-table">Appendix B: complete field
 table</h2>
 <table>
 <thead>
@@ -1517,13 +3161,13 @@ table</h2>
 <td>with <code>mrd</code> or <code>mwt</code></td>
 </tr>
 <tr class="odd">
-<td><code>adreb</code>, <code>+adrs</code></td>
+<td><code>adreb</code></td>
 <td></td>
 <td>ADREB = 1</td>
 <td>with <code>mrd</code> or <code>mwt</code></td>
 </tr>
 <tr class="even">
-<td><code>nxadr</code>, <code>+1</code></td>
+<td><code>nxadr</code></td>
 <td></td>
 <td>NXADR = 1</td>
 <td>with <code>mrd</code> or <code>mwt</code></td>
@@ -1541,7 +3185,7 @@ table</h2>
 <td>one per step</td>
 </tr>
 <tr class="odd">
-<td><code>shift x2clamp</code>, <code>shift x2</code></td>
+<td><code>shift x2clamp</code></td>
 <td></td>
 <td>SHIFT = 1</td>
 <td>one per step</td>
@@ -1566,242 +3210,14 @@ table</h2>
 </tr>
 </tbody>
 </table>
-<h2 id="appendix-b-checker-errors-and-warnings">Appendix B: checker
-errors and warnings</h2>
-<p>Diagnostics print as <code>FILE:LINE:COL: error: TEXT</code> or
-<code>warning: TEXT</code>. Warnings don't stop a build; <code>-q</code>
-hides them. The text below comes from <code>tool/scsp.cpp</code>,
-<code>tool/kernel_scsp.cpp</code>, <code>tool/lexer.cpp</code> and
-<code>tool/main.cpp</code>; capitals are placeholders.</p>
-<h3 id="steps-layer-errors">Steps layer errors</h3>
-<table>
-<thead>
-<tr class="header">
-<th>Message</th>
-<th>Cause</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>this file says target 'X', srldspc reads .sdsp files as scsp</code></td>
-<td><code>target</code> other than <code>scsp</code></td>
-</tr>
-<tr class="even">
-<td><code>EXB name is longer than 32 bytes</code></td>
-<td><code>name</code></td>
-</tr>
-<tr class="odd">
-<td><code>ring size must be 8k, 16k, 32k or 64k words</code></td>
-<td><code>ring</code></td>
-</tr>
-<tr class="even">
-<td><code>header bytes 0..32 are set with name and ring</code></td>
-<td><code>hdr[n]</code>, n below 33</td>
-</tr>
-<tr class="odd">
-<td><code>unknown declaration 'X'</code></td>
-<td>unknown top-level word, including <code>effect</code></td>
-</tr>
-<tr class="even">
-<td><code>COEF V is outside [-1, 1); scale the result with 'shift x2clamp' or split the gain</code></td>
-<td>decimal COEF</td>
-</tr>
-<tr class="odd">
-<td><code>COEF raw value out of 16-bit range</code></td>
-<td>integer COEF</td>
-</tr>
-<tr class="even">
-<td><code>COEF N is already set</code>,
-<code>MADRS N is already set</code>, <code>no free COEF slot</code>,
-<code>no free MADRS slot</code></td>
-<td>slot use</td>
-</tr>
-<tr class="odd">
-<td><code>unknown name 'X'</code>, <code>unknown MADRS name 'X'</code>,
-<code>unknown field 'X'</code>, <code>unknown shift mode 'X'</code></td>
-<td>undefined word</td>
-</tr>
-<tr class="even">
-<td><code>X must be a whole number</code>,
-<code>X N is out of range LO..HI</code></td>
-<td>index, step number or value</td>
-</tr>
-<tr class="odd">
-<td><code>X is set twice in step N (first at column C)</code></td>
-<td>repeated field (<code>in</code>, <code>acc</code>,
-<code>memory operation</code>, <code>shift</code> and others)</td>
-</tr>
-<tr class="even">
-<td><code>TRA: temp[A] and temp[B] in one step (X and B share the TEMP read address); first at column C</code></td>
-<td>two TEMP reads</td>
-</tr>
-<tr class="odd">
-<td><code>X must be 'in' or temp[n]</code>,
-<code>Y must be frc, coef[n], a COEF name, yhi or ylo</code>,
-<code>B must be acc, temp[n] or 0</code>,
-<code>'- 0' is not a valid B operand</code></td>
-<td><code>acc</code> operands</td>
-</tr>
-<tr class="even">
-<td><code>mrd on even step N: memory operations run only on odd steps</code>
-(or <code>mwt</code>)</td>
-<td>memory field on an even step</td>
-</tr>
-<tr class="odd">
-<td><code>adrs = out needs 'shift wrap' (...)</code>,
-<code>adrs = in cannot use 'shift wrap' (...)</code></td>
-<td>ADRS source</td>
-</tr>
-<tr class="even">
-<td><code>raw must be the only field of a step</code>,
-<code>expected a 64-bit hex word</code></td>
-<td><code>raw</code></td>
-</tr>
-<tr class="odd">
-<td><code>step N is beyond the 128 steps of the DSP</code>,
-<code>step N is already written (line L)</code></td>
-<td>step numbers</td>
-</tr>
-<tr class="even">
-<td><code>step N: IRA 0xNN is not a valid input</code>,
-<code>step N: MRD and MWT in one step</code></td>
-<td>words from <code>raw</code> or an image</td>
-</tr>
-</tbody>
-</table>
-<p>Syntax errors start with <code>expected</code> or name the problem:
-<code>missing '}' for steps block</code>,
-<code>unterminated comment</code>, <code>unterminated string</code>,
-<code>unknown escape in string</code>,
-<code>unexpected character 'C'</code>.</p>
-<h3 id="steps-layer-warnings">Steps layer warnings</h3>
-<table>
-<thead>
-<tr class="header">
-<th>Message</th>
-<th>Cause</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>COEF V stored as Q (13-bit steps of 1/4096)</code></td>
-<td>decimal COEF rounded</td>
-</tr>
-<tr class="even">
-<td><code>COEF low 3 bits are not stored by the hardware</code></td>
-<td>integer COEF with bits 0 to 2 set</td>
-</tr>
-<tr class="odd">
-<td><code>step N sets bits that no field uses (0xMASK)</code></td>
-<td>bit 63, 44, 7 or the free NOFL position</td>
-</tr>
-<tr class="even">
-<td><code>step N: memory operation on an even step does nothing</code></td>
-<td>from <code>raw</code> or an image</td>
-</tr>
-<tr class="odd">
-<td><code>step N: IWT with no earlier MRD in this program (...)</code></td>
-<td><code>mems[n] = mem</code> before any <code>mrd</code></td>
-</tr>
-<tr class="even">
-<td><code>step N: IWT is 1 step after the MRD at step M; the manual needs 2</code></td>
-<td>IWT too close</td>
-</tr>
-<tr class="odd">
-<td><code>memory operations use the ring (TABLE = 0) but no 'ring' size is declared; the ring is 8k words</code></td>
-<td>missing <code>ring</code></td>
-</tr>
-</tbody>
-</table>
-<h3 id="kernel-layer-errors">Kernel layer errors</h3>
-<table>
-<thead>
-<tr class="header">
-<th>Message</th>
-<th>Cause</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>kernels in .sdsp files are for target scsp</code>,
-<code>expected 'kernel'</code>, <code>one kernel per file</code></td>
-<td>file shape</td>
-</tr>
-<tr class="even">
-<td><code>a uniform has type coef</code>,
-<code>element type must be i16</code>,
-<code>f16 elements are not supported yet; use i16</code></td>
-<td>types</td>
-</tr>
-<tr class="odd">
-<td><code>only a uniform can be shared</code>,
-<code>'X' is declared twice</code>,
-<code>a kernel needs at least one in array</code> (or
-<code>out</code>)</td>
-<td>parameters</td>
-</tr>
-<tr class="even">
-<td><code>'X' is an input and cannot be written</code>,
-<code>'X' is an output and cannot be read</code>,
-<code>unknown output 'X'</code></td>
-<td>direction</td>
-</tr>
-<tr class="odd">
-<td><code>X[N] is assigned twice</code>,
-<code>output 'X' is never assigned</code>,
-<code>'X' is an array: index every dimension</code></td>
-<td>assignments</td>
-</tr>
-<tr class="even">
-<td><code>two inputs cannot be multiplied: each term is one coefficient times one input</code></td>
-<td>input times input</td>
-</tr>
-<tr class="odd">
-<td><code>each term is one coefficient times one input</code></td>
-<td>for example a literal times a uniform</td>
-</tr>
-<tr class="even">
-<td><code>an input alone needs a coefficient: ...</code>,
-<code>a bare number is not a term: ...</code></td>
-<td>incomplete term</td>
-</tr>
-<tr class="odd">
-<td><code>a uniform cannot be negated here: ...</code>,
-<code>a subtracted uniform is not supported: ...</code>,
-<code>negate the coefficient, not the input: write -0.5 * x</code></td>
-<td>signs</td>
-</tr>
-<tr class="even">
-<td><code>coefficient V is outside [-1, 1): COEF cannot reach 1.0; ...</code></td>
-<td>literal out of range</td>
-</tr>
-<tr class="odd">
-<td><code>loops unroll to more than 4096 iterations</code>,
-<code>the lane needs more than 64 steps</code>,
-<code>the kernel needs more COEF slots than the DSP has</code></td>
-<td>size</td>
-</tr>
-<tr class="even">
-<td><code>the kernel does not fit the DSP even with one lane</code></td>
-<td>printed by the command, with the resource table</td>
-</tr>
-<tr class="odd">
-<td><code>run does not take a kernel yet</code>,
-<code>disasm does not take a kernel yet</code></td>
-<td>command</td>
-</tr>
-</tbody>
-</table>
-<p>The kernel layer has one warning:
-<code>coefficient V stored as Q (13-bit steps of 1/4096)</code>.</p>
 <h2 id="appendix-c-exb-image-layout">Appendix C: EXB image layout</h2>
 <p>An EXB image is 1344 bytes, all values big-endian. The DSP Linker
-writes EXB files together with its link file (<code>.YLI</code>) and
-expanded executable (<code>.EXL</code>) when you save (DSP Linker User's
-Manual 2 and 3); it doesn't document the byte layout. This table is the
-layout that <code>tool/scsp.cpp</code> and <code>avr_effect.c</code>
-read and write, confirmed by byte-exact round trips of the 7 SEGA
-images.</p>
+writes it on every save, as "a binary file in the format used for
+outputting the executable file to a spare program area on the target
+board" (SEGA, ST-070, chapter 3, "Binary Executable File (EXB)", page
+11); SEGA doesn't document the byte layout. This table is the layout
+that <code>tool/scsp.cpp</code> and <code>avr_effect.c</code> read and
+write, confirmed by byte-exact round trips of the 7 SEGA images.</p>
 <table>
 <thead>
 <tr class="header">
@@ -1853,5 +3269,148 @@ images.</p>
 <code>0x25B00700</code> to <code>0x25B00BFF</code>, which is also the
 layout of calypone's 1280-byte effect files. The image doesn't hold RBP;
 the loader chooses where the ring sits in sound RAM.</p>
+<h2 id="appendix-d-migrating-from-the-old-syntax">Appendix D: migrating
+from the old syntax</h2>
+<p>The v4 syntax changes the front end only. The scheduler, encoder,
+checker rules, EXB format and generated C names stay the same, so a
+converted source builds to the same bytes. The parser doesn't accept the
+old forms; each one gets an error that names the fix.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Old</th>
+<th>v4</th>
+<th>What the checker says to the old form</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>target scsp;</code></td>
+<td>delete it; the extension picks the dialect</td>
+<td><code>'target' is gone: the file extension picks the dialect</code></td>
+</tr>
+<tr class="even">
+<td><code>name "x";</code>, <code>ring 16k;</code>,
+<code>hdr[40] = 1;</code></td>
+<td><code>name "x"</code>, <code>ring 16k</code>,
+<code>hdr[40] = 1</code></td>
+<td>accepted; <code>;</code> still ends a statement</td>
+</tr>
+<tr class="odd">
+<td><code>const N = e;</code></td>
+<td><code>const N = e</code></td>
+<td>accepted; <code>-D N=V</code> now overrides a source
+<code>const</code> in <code>.sdsp</code> too</td>
+</tr>
+<tr class="even">
+<td><code>coef half = 0.5;</code>, <code>coef q @7 = 0.25;</code>,
+<code>coef[7] = 0.25;</code></td>
+<td>same, no <code>;</code></td>
+<td>accepted</td>
+</tr>
+<tr class="odd">
+<td><code>madrs tap = 0x1000;</code>, <code>madrs t @9 = ...;</code>,
+<code>madrs[9] = ...;</code></td>
+<td>same, no <code>;</code></td>
+<td>accepted</td>
+</tr>
+<tr class="even">
+<td><code>step @N fields;</code>, <code>step fields;</code></td>
+<td><code>@N fields</code>, <code>fields</code></td>
+<td><code>'step' is gone: write '@N fields', or just the fields for the next step</code></td>
+</tr>
+<tr class="odd">
+<td><code>in = mixs[n]</code>, <code>acc = X * Y + B</code>,
+<code>temp[n] = out</code>, <code>efreg[n] += out</code>,
+<code>frc = out</code>, <code>adrs = in</code>, <code>adrs = out</code>,
+<code>mems[n] = mem</code></td>
+<td>same</td>
+<td>accepted</td>
+</tr>
+<tr class="even">
+<td><code>mrd m +adrs +1</code></td>
+<td><code>mrd m adreb nxadr</code></td>
+<td><code>expected end of line or ';'</code></td>
+</tr>
+<tr class="odd">
+<td><code>shift x2</code></td>
+<td><code>shift x2clamp</code></td>
+<td><code>unknown shift mode 'x2'</code></td>
+</tr>
+<tr class="even">
+<td><code>nop 2;</code>, <code>align odd;</code></td>
+<td><code>nop 2</code>, <code>align odd</code></td>
+<td>accepted</td>
+</tr>
+<tr class="odd">
+<td><code>step raw 0x...;</code></td>
+<td><code>raw 0x...</code></td>
+<td><code>'step' is gone: ...</code></td>
+</tr>
+<tr class="even">
+<td><code>kernel k(in v: i16[3], out o: i16[3], uniform m: coef[3][4])</code></td>
+<td><code>kernel k(v: i16[3], m: coef[3][4]) -&gt; o: i16[3]</code></td>
+<td><code>'in' is gone: the type says where a value lives. ...</code></td>
+</tr>
+<tr class="odd">
+<td><code>in x: i16</code></td>
+<td><code>x: i16</code></td>
+<td>as above</td>
+</tr>
+<tr class="even">
+<td><code>out o: i16[3]</code></td>
+<td><code>-&gt; o: i16[3]</code>; several as
+<code>-&gt; (o: i16[3], w: i16)</code></td>
+<td>as above, with <code>'out'</code></td>
+</tr>
+<tr class="odd">
+<td><code>uniform m: coef[3][4]</code></td>
+<td><code>m: coef[3][4]</code></td>
+<td><code>'uniform' is gone: ...</code></td>
+</tr>
+<tr class="even">
+<td><code>shared uniform l: coef[3]</code></td>
+<td><code>l: shared coef[3]</code></td>
+<td><code>'shared' is gone: ...</code> (only its position changed)</td>
+</tr>
+<tr class="odd">
+<td><code>o = sum shift x2clamp;</code></td>
+<td><code>o = sum |&gt; x2clamp</code></td>
+<td><code>'shift' is gone: end the pipeline with '|&gt; x2clamp'</code></td>
+</tr>
+<tr class="even">
+<td><code>for i in 0..n { }</code></td>
+<td>same</td>
+<td>accepted</td>
+</tr>
+<tr class="odd">
+<td>none</td>
+<td><code>let</code>, <code>fn</code>, <code>|&gt;</code>,
+<code>if</code>, <code>match</code></td>
+<td>new; all fold at compile time</td>
+</tr>
+</tbody>
+</table>
+<p>To convert a file:</p>
+<ol type="1">
+<li>Delete <code>target scsp;</code> and every <code>;</code> at the end
+of a line.</li>
+<li>In <code>steps { }</code>, delete the word <code>step</code> and
+replace <code>+adrs</code> with <code>adreb</code>, <code>+1</code> with
+<code>nxadr</code> and <code>shift x2</code> with
+<code>shift x2clamp</code>.</li>
+<li>In a kernel signature, drop <code>in</code>, <code>uniform</code>
+and the <code>out</code> parameters from the list, write
+<code>shared coef</code> for <code>shared uniform ... coef</code>, and
+list the outputs after <code>-&gt;</code>.</li>
+<li>Replace a <code>shift MODE</code> suffix on an output with
+<code>|&gt; MODE</code>.</li>
+<li>Run <code>srldspc.sh check</code> and <code>build</code>, and
+compare the new <code>.exb</code> or <code>.lst</code> with the old one;
+they should match byte for byte.</li>
+</ol>
+<p>The generated headers don't change:
+<code>SRLDSP_NAME_UNIFORM_X</code> still numbers coef parameters in
+order, so C code that uses them doesn't change.</p>
 </body>
 </html>

@@ -1,87 +1,87 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" role="img" aria-labelledby="scu-title scu-desc">
-  <title id="scu-title">SCU DSP block diagram</title>
-  <desc id="scu-desc">Program RAM and the sequencer send the operation word to data RAM, the multiplier, the ALU and the DMA unit. Schematic, not to scale.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-labelledby="t d">
+  <title id="t">SCU DSP block diagram</title>
+  <desc id="d">Program RAM and the sequencer send the operation word to data RAM, the multiplier, the ALU and the DMA unit. Schematic, not to scale.</desc>
   <defs>
     <style>
-      @font-face { font-family: "FiraCode-VF"; src: url("../fonts/FiraCode-VF.ttf") format("truetype"); }
-      text { font-family: "FiraCode-VF", monospace; font-size: 15px; fill: #1d1d1f; text-anchor: middle; }
-      text.s { font-size: 13px; fill: #55555c; }
-      text.l { text-anchor: start; }
-      .box { fill: #ffffff; stroke: #1d1d1f; stroke-width: 1.5; }
-      .wire { fill: none; stroke: #1d1d1f; stroke-width: 1.5; }
-      .ctl { fill: none; stroke: #8a8a92; stroke-width: 1.5; stroke-dasharray: 5 4; }
+      @font-face { font-family: "Intel One Mono"; src: url("../fonts/IntelOneMono-Regular.otf") format("opentype"); font-weight: 400; }
+      @font-face { font-family: "Intel One Mono"; src: url("../fonts/IntelOneMono-Bold.otf") format("opentype"); font-weight: 700; }
+      text { font-family: Helvetica, Arial, "Liberation Sans", FreeSans, sans-serif; font-size: 15px; fill: #111; text-anchor: middle; }
+      .t { font-weight: 700; }
+      .s { font-size: 13px; }
+      .g { fill: #444; font-size: 13px; }
+      .l { text-anchor: start; }
+      .r { text-anchor: end; }
+      tspan.c { font-family: "Intel One Mono", monospace; font-size: 0.93em; }
+      text.code { font-family: "Intel One Mono", monospace; font-size: 14px; }
+      .wire { fill: none; stroke: #000; stroke-width: 1.6; }
+      .thin { fill: none; stroke: #b85450; stroke-width: 1.4; }
+      .grp { fill: none; stroke: #777; stroke-width: 1.3; stroke-dasharray: 6 4; }
     </style>
-    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
-      <path d="M0,0 L10,5 L0,10 z" fill="#1d1d1f"/>
-    </marker>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#000"/></marker>
+    <marker id="arrowr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b85450"/></marker>
   </defs>
 
-  <!-- Program side -->
-  <rect class="box" x="30" y="30" width="210" height="60"/>
-  <text x="135" y="56">Program RAM</text>
-  <text class="s" x="135" y="77">256 words x 32 bits</text>
+  <rect class="grp" x="14" y="4" width="536" height="104"/>
+  <text x="542" y="19" class="g r">Program control</text>
+  <rect x="30" y="30" width="210" height="60" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.5"/>
+  <text x="135.0" y="56.0" class="t">Program RAM</text>
+  <text x="135.0" y="76.0" class="s">256 words x 32 bits</text>
   <path class="wire" marker-end="url(#arrow)" d="M240,60 H300"/>
-  <rect class="box" x="300" y="30" width="230" height="60"/>
-  <text x="415" y="56">Sequencer</text>
-  <text class="s" x="415" y="77">PC, TOP, LOP, flags</text>
-
-  <!-- Operation word bus -->
-  <path class="wire" d="M415,90 V120 H880"/>
-  <path class="wire" d="M135,120 V170"/>
-  <path class="wire" d="M455,120 V170"/>
-  <path class="wire" d="M855,120 V170"/>
-  <text class="s l" x="600" y="112">operation word fields</text>
-
-  <!-- Data RAM and buses -->
-  <rect class="box" x="30" y="170" width="210" height="120"/>
-  <text x="135" y="198">Data RAM 0-3</text>
-  <text class="s" x="135" y="219">4 banks x 64 x 32</text>
-  <text class="s" x="135" y="240">CT0-CT3 address</text>
-  <text class="s" x="135" y="262">SH-2 access when stopped</text>
+  <rect x="300" y="30" width="230" height="60" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.5"/>
+  <text x="415.0" y="56.0" class="t">Sequencer</text>
+  <text x="415.0" y="76.0" class="s"><tspan class="c">PC</tspan> <tspan class="c">TOP</tspan> <tspan class="c">LOP</tspan> flags</text>
+  <path class="wire" d="M415,90 V122 H880"/>
+  <path class="wire" d="M135,122 V170"/>
+  <path class="wire" d="M455,122 V170"/>
+  <path class="wire" d="M855,122 V170"/>
+  <text x="600" y="114" class="g l">operation word fields</text>
+  <rect class="grp" x="14" y="140" width="936" height="272"/>
+  <text x="942" y="155" class="g r">Datapath</text>
+  <rect x="30" y="170" width="210" height="120" fill="#fff2cc" stroke="#d6b656" stroke-width="1.5"/>
+  <text x="135.0" y="208.0" class="t">Data RAM 0-3</text>
+  <text x="135.0" y="228.0" class="s">4 banks x 64 x 32</text>
+  <text x="135.0" y="246.0" class="s"><tspan class="c">CT0</tspan>-<tspan class="c">CT3</tspan> address</text>
+  <text x="135.0" y="264.0" class="s">SH-2 access when stopped</text>
   <path class="wire" marker-end="url(#arrow)" d="M240,195 H380"/>
-  <text class="s" x="310" y="186">X bus</text>
+  <text x="310" y="187" class="g">X bus</text>
   <path class="wire" marker-end="url(#arrow)" d="M240,265 H380"/>
-  <text class="s" x="310" y="256">Y bus</text>
-
-  <!-- Multiplier path -->
-  <rect class="box" x="380" y="170" width="150" height="50"/>
-  <text x="455" y="200">RX</text>
-  <rect class="box" x="380" y="240" width="150" height="50"/>
-  <text x="455" y="270">RY</text>
+  <text x="310" y="257" class="g">Y bus</text>
+  <rect x="380" y="170" width="150" height="50" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+  <text x="455.0" y="200.0" class="t">RX</text>
+  <rect x="380" y="240" width="150" height="50" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+  <text x="455.0" y="270.0" class="t">RY</text>
   <path class="wire" marker-end="url(#arrow)" d="M530,195 H580"/>
   <path class="wire" marker-end="url(#arrow)" d="M530,265 H580"/>
-  <rect class="box" x="580" y="170" width="150" height="120"/>
-  <text x="655" y="200">MUL</text>
-  <text class="s" x="655" y="222">RX x RY</text>
-  <text class="s" x="655" y="244">64-bit product</text>
-  <text class="s" x="655" y="266">low 48 bits to P</text>
+  <rect x="580" y="170" width="150" height="120" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+  <text x="655.0" y="208.0" class="t">MUL</text>
+  <text x="655.0" y="228.0" class="s"><tspan class="c">RX</tspan> x <tspan class="c">RY</tspan></text>
+  <text x="655.0" y="246.0" class="s">64-bit product</text>
+  <text x="655.0" y="264.0" class="s">low 48 bits to <tspan class="c">P</tspan></text>
   <path class="wire" marker-end="url(#arrow)" d="M655,290 V330"/>
-  <rect class="box" x="580" y="330" width="150" height="50"/>
-  <text x="655" y="360">P (PH:PL)</text>
-
-  <!-- ALU and accumulator -->
+  <rect x="580" y="330" width="150" height="50" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+  <text x="655.0" y="360.0" class="t">P (PH:PL)</text>
   <path class="wire" marker-end="url(#arrow)" d="M730,355 H755 V215 H780"/>
-  <rect class="box" x="780" y="170" width="150" height="120"/>
-  <text x="855" y="200">ALU</text>
-  <text class="s" x="855" y="222">32 and 48-bit</text>
-  <text class="s" x="855" y="244">logic, add, shift</text>
-  <text class="s" x="855" y="266">AD2 on A and P</text>
+  <rect x="780" y="170" width="150" height="120" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.5"/>
+  <text x="855.0" y="208.0" class="t">ALU</text>
+  <text x="855.0" y="228.0" class="s">32 and 48-bit</text>
+  <text x="855.0" y="246.0" class="s">logic, add, shift</text>
+  <text x="855.0" y="264.0" class="s"><tspan class="c">AD2</tspan> on A and P</text>
   <path class="wire" marker-end="url(#arrow)" d="M835,290 V330"/>
   <path class="wire" marker-end="url(#arrow)" d="M875,330 V290"/>
-  <rect class="box" x="780" y="330" width="150" height="50"/>
-  <text x="855" y="360">A (ACH:ACL)</text>
-  <path class="wire" d="M855,380 V420"/>
-
-  <!-- D1 bus, DMA and D0 bus -->
-  <path class="wire" d="M135,290 V460"/>
-  <path class="wire" d="M135,420 H930"/>
-  <text class="s l" x="560" y="411">D1 bus</text>
-  <rect class="box" x="30" y="460" width="210" height="55"/>
-  <text x="135" y="487">DMA unit</text>
-  <text class="s" x="135" y="506">RA0 (read), WA0 (write)</text>
-  <path class="wire" marker-end="url(#arrow)" d="M240,487 H600"/>
-  <text class="s" x="420" y="478">D0 bus</text>
-  <rect class="box" x="600" y="460" width="330" height="55"/>
-  <text x="765" y="487">Work RAM (SH-2 side)</text>
-  <text class="s" x="765" y="506">reached only through DMA</text>
+  <rect x="780" y="330" width="150" height="50" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.5"/>
+  <text x="855.0" y="360.0" class="t">A (ACH:ACL)</text>
+  <path class="wire" d="M855,380 V432"/>
+  <path class="wire" d="M135,290 V470"/>
+  <path class="wire" d="M135,432 H930"/>
+  <text x="560" y="424" class="g l">D1 bus</text>
+  <rect class="grp" x="14" y="440" width="936" height="100"/>
+  <text x="942" y="455" class="g r">External</text>
+  <rect x="30" y="470" width="210" height="55" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.5"/>
+  <text x="135.0" y="493.5" class="t">DMA unit</text>
+  <text x="135.0" y="513.5" class="s"><tspan class="c">RA0</tspan> (read), <tspan class="c">WA0</tspan> (write)</text>
+  <path class="wire" marker-end="url(#arrow)" d="M240,497 H600"/>
+  <text x="420" y="488" class="g">D0 bus</text>
+  <rect x="600" y="470" width="330" height="55" fill="#f8cecc" stroke="#b85450" stroke-width="1.5"/>
+  <text x="765.0" y="493.5" class="t">Work RAM (SH-2 side)</text>
+  <text x="765.0" y="513.5" class="s">reached only through DMA</text>
 </svg>
