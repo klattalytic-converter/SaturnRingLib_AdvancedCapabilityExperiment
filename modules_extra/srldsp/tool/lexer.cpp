@@ -24,6 +24,7 @@ std::vector<Token> lex(const std::string &s, Diags &diags)
     std::vector<Token> out;
     size_t i = 0;
     int line = 1, col = 1;
+    bool nl = false;   // saw a newline since the last token
     auto adv = [&](size_t n = 1) {
         while (n--) {
             if (i < s.size() && s[i] == '\n') { ++line; col = 1; }
@@ -34,6 +35,7 @@ std::vector<Token> lex(const std::string &s, Diags &diags)
 
     while (i < s.size()) {
         char c = s[i];
+        if (c == '\n') nl = true;
         if (std::isspace((unsigned char)c)) { adv(); continue; }
         if (c == '/' && i + 1 < s.size() && s[i + 1] == '/') {
             while (i < s.size() && s[i] != '\n') adv();
@@ -42,7 +44,7 @@ std::vector<Token> lex(const std::string &s, Diags &diags)
         if (c == '/' && i + 1 < s.size() && s[i + 1] == '*') {
             Loc start{line, col};
             adv(2);
-            while (i + 1 < s.size() && !(s[i] == '*' && s[i + 1] == '/')) adv();
+            while (i + 1 < s.size() && !(s[i] == '*' && s[i + 1] == '/')) { if (s[i] == '\n') nl = true; adv(); }
             if (i + 1 >= s.size()) { diags.error(start, "unterminated comment"); i = s.size(); break; }
             adv(2);
             continue;
@@ -50,6 +52,8 @@ std::vector<Token> lex(const std::string &s, Diags &diags)
 
         Token t;
         t.loc = {line, col};
+        t.nlBefore = nl;
+        nl = false;
         if (isIdStart(c)) {
             size_t b = i;
             while (i < s.size() && isIdChar(s[i])) adv();
@@ -95,14 +99,14 @@ std::vector<Token> lex(const std::string &s, Diags &diags)
             t.kind = Tok::String;
             t.text = v;
         } else {
-            static const char *two[] = {"+=", "<<", ">>", ".."};
+            static const char *two[] = {"+=", "<<", ">>", "..", "|>", "->", "=>", "==", "!=", "<=", ">="};
             t.kind = Tok::Punct;
             bool matched = false;
             for (const char *p : two) {
                 if (s.compare(i, 2, p) == 0) { t.text = p; adv(2); matched = true; break; }
             }
             if (!matched) {
-                if (std::string("()[]{},;:@=+-*/").find(c) == std::string::npos) {
+                if (std::string("()[]{},;:@=+-*/%&|^~!<>").find(c) == std::string::npos) {
                     diags.error(t.loc, std::string("unexpected character '") + c + "'");
                     adv();
                     continue;
@@ -116,6 +120,7 @@ std::vector<Token> lex(const std::string &s, Diags &diags)
     Token e;
     e.kind = Tok::End;
     e.loc = {line, col};
+    e.nlBefore = nl;
     out.push_back(e);
     return out;
 }

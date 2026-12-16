@@ -1,0 +1,4 @@
+// bright.sdsp with the fns written out. Both must build to the same lane words.
+kernel bright_explicit(n: i16[3], l: shared coef[3], ambient: shared coef) -> shade: i16 {
+    shade = l[0] * n[0] + l[1] * n[1] + l[2] * n[2] + ambient |> x2clamp
+}

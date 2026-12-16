@@ -1,2 +1,2 @@
 // expect: index 3 is out of range
-kernel k(in v: i16[3], out o: i16) { o = 0.5 * v[3]; }
+kernel k(v: i16[3]) -> o: i16 { o = 0.5 * v[3] }

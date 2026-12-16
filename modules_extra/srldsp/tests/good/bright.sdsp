@@ -1,0 +1,7 @@
+// shade = 2 * (l . n + ambient), saturated. Both fns inline, so the lane has the same MAC steps as light.sdsp.
+fn dot3(v: i16[3], w: coef[3]) = w[0] * v[0] + w[1] * v[1] + w[2] * v[2]
+fn bias(s: val, b: coef) = s + b
+
+kernel bright(n: i16[3], l: shared coef[3], ambient: shared coef) -> shade: i16 {
+    shade = n |> dot3(l) |> bias(ambient) |> x2clamp
+}

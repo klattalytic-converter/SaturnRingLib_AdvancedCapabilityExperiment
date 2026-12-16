@@ -1,0 +1,2 @@
+// expect: only a coef can be shared
+kernel k(x: shared i16) -> o: i16 { o = 0.5 * x }

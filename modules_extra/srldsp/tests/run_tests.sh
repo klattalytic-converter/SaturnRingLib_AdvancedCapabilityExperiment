@@ -58,6 +58,7 @@ done
 # 3. The names test must build to the expected listing.
 "$srldspc" build "$here/good/names.sdsp" -o "$work/out" -D UNUSED=1 2>&1 || fail "good/names build"
 if diff -u "$here/good/names.lst" "$work/out/names.lst" > "$work/names.diff"; then ok "good/names listing"; else fail "good/names listing"; cat "$work/names.diff"; fi
+"$srldspc" build "$here/good/names.sdsp" -o "$work/out" -D FIRST=3 -q 2>&1 && grep -q "temp\[3\] = out" "$work/out/names.lst" && ok "-D overrides a const in .sdsp" || fail "-D FIRST in .sdsp"
 "$srldspc" build "$here/good/names.sdsp" -o "$work/out" --nofl-bit 15 -q 2>&1 && ok "nofl-bit 15 builds" || fail "nofl-bit 15"
 "$srldspc" check "$here/good/readme.sdsp" -q > /dev/null 2>&1 && ok "good/readme builds" || fail "good/readme"
 
@@ -85,6 +86,10 @@ if gcc -std=c11 -Wall -Wextra -Werror -DAVR_RING_RBL=2 -Wno-int-to-pointer-cast 
 else
     fail "kernel test did not compile"; cat "$work/kernel_test.err"
 fi
+# bright (two inline fns and a pipeline) must build to the lane words of the same kernel written out.
+"$srldspc" build "$here/good/bright.sdsp" -o "$work/kern" && "$srldspc" build "$here/good/bright_explicit.sdsp" -o "$work/kern" || fail "build good/bright"
+sed 's/bright_explicit/bright/g; s/BRIGHT_EXPLICIT/BRIGHT/g' "$work/kern/bright_explicit.sdsp.h" > "$work/kern/bright_explicit.norm.h"
+cmp -s "$work/kern/bright.sdsp.h" "$work/kern/bright_explicit.norm.h" && ok "good/bright: same lane words as the explicit kernel" || fail "good/bright differs from bright_explicit"
 "$srldspc" report "$mod/std/transform.sdsp" | grep -q "^lanes: 5 " && ok "report: transform fits 5 lanes" || fail "report transform"
 
 # 6. SCU dialect. winder and winder2 assemble (through srldspc) to the words in winder's header, and disassemble back exactly.

@@ -1,3 +1,2 @@
 // expect: TRA: temp[3] and temp[5] in one step
-target scsp;
-steps { step @0 acc = temp[3] * frc + temp[5]; }
+steps { @0 acc = temp[3] * frc + temp[5] }

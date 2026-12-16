@@ -1,0 +1,2 @@
+// expect: match needs a '_' arm
+kernel k(x: i16) -> o: i16 { o = match 1 { 1 => 0.5 * x } }

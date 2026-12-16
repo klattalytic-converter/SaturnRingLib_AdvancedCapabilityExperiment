@@ -1,3 +1,2 @@
 // expect: in is set twice
-target scsp;
-steps { step @0 in = mixs[0], in = mixs[1]; }
+steps { @0 in = mixs[0], in = mixs[1] }

@@ -1,7 +1,7 @@
 // 3x4 matrix transform of one vertex: o = M * (v, 1). Each lane has its own matrix, as avr's geometry program does.
 // COEF is value * 32768 (so 0x4000 is 0.5); the translation column is in output units * 128.
-kernel transform(in v: i16[3], out o: i16[3], uniform m: coef[3][4]) {
+kernel transform(v: i16[3], m: coef[3][4]) -> o: i16[3] {
     for r in 0..3 {
-        o[r] = m[r][0] * v[0] + m[r][1] * v[1] + m[r][2] * v[2] + m[r][3];
+        o[r] = m[r][0] * v[0] + m[r][1] * v[1] + m[r][2] * v[2] + m[r][3]
     }
 }

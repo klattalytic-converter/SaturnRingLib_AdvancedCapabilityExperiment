@@ -14,9 +14,10 @@ struct Token {
     long long ival = 0;
     double rval = 0;
     Loc loc;
+    bool nlBefore = false; // a newline (or a comment line) lies between the previous token and this one
 };
 
-// Punctuation tokens: ( ) [ ] { } , ; : @ = + - * / += << >> ..
+// Punctuation tokens: ( ) [ ] { } , ; : @ = + - * / % & | ^ ~ ! < > += << >> .. |> -> => == != <= >=
 std::vector<Token> lex(const std::string &src, Diags &diags);
 
 } // namespace srldsp

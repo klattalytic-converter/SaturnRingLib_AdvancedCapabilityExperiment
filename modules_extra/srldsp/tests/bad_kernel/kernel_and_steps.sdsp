@@ -1,0 +1,3 @@
+// expect: a kernel and a steps block
+kernel k(x: i16) -> o: i16 { o = 0.5 * x }
+steps { @0 in = mixs[0] }

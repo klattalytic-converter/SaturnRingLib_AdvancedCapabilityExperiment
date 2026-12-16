@@ -1,2 +1,2 @@
 // expect: target
-target udsp;
+asm { end }

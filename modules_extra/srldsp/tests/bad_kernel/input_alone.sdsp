@@ -1,2 +1,2 @@
 // expect: an input alone needs a coefficient
-kernel k(in x: i16, out o: i16) { o = x; }
+kernel k(x: i16) -> o: i16 { o = x }

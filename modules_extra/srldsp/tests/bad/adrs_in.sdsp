@@ -1,3 +1,2 @@
 // expect: adrs = in cannot use
-target scsp;
-steps { step @1 adrs = in, shift wrap; }
+steps { @1 adrs = in, shift wrap }

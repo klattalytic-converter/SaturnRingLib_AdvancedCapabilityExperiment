@@ -34,21 +34,24 @@ The generated `room.sdsp.h` holds the 1344-byte EXB image and a `SrlDspImage` fo
 A kernel says what each output element is, as a sum of `coefficient * input` terms. srldspc turns it into one **lane**: the steps that read one element of every input, compute, and write one element of every output. avr runs as many lanes side by side as the DSP has room for, one element each per sample, behind its counter preamble (`avr_geo2.h`).
 
 ```
-kernel transform(in v: i16[3], out o: i16[3], uniform m: coef[3][4]) {
+kernel transform(v: i16[3], m: coef[3][4]) -> o: i16[3] {
     for r in 0..3 {
-        o[r] = m[r][0] * v[0] + m[r][1] * v[1] + m[r][2] * v[2] + m[r][3];   // m[r][3] alone: times the constant word
+        o[r] = m[r][0] * v[0] + m[r][1] * v[1] + m[r][2] * v[2] + m[r][3]   // m[r][3] alone: times the constant word
     }
 }
 ```
 
 | Piece | Meaning |
 | --- | --- |
-| `in v: i16[3]`, `out o: i16` | 16-bit element arrays in sound RAM, one element per lane per sample. Scalars have no `[n]` |
-| `uniform m: coef[3][4]` | COEF values the game sets at run time, one set per lane. `shared uniform` gives all lanes one set, which saves COEF slots |
-| `term * term` | a coefficient (uniform element or a number such as `0.375`, `-0.25`, a `const`) times one input. Two inputs cannot be multiplied |
-| a uniform alone | the uniform times avr's constant word (256), which is a translation: raw value / 128 output units |
-| `shift clamp \| x2clamp \| x2wrap \| wrap` | after the sum, per output. COEF stays below 1.0 in size, so use `x2clamp` for gains above 1 |
-| `for i in 0..n { }`, `const` | unrolled at compile time |
+| `v: i16[3]`, `-> o: i16` | 16-bit element arrays in sound RAM, one element per lane per sample. Parameters are inputs, outputs follow `->` (several: `-> (o: i16[3], w: i16)`). Scalars have no `[n]` |
+| `m: coef[3][4]` | COEF values the game sets at run time, one set per lane. `l: shared coef[3]` gives all lanes one set, which saves COEF slots. Only a coef can be shared |
+| `term * term` | a coefficient (coef element or a number such as `0.375`, `-0.25`, a `const`) times one input. Two inputs cannot be multiplied |
+| a coef alone | the coef times avr's constant word (256), which is a translation: raw value / 128 output units |
+| `\|> clamp \| x2clamp \| x2wrap \| wrap` | last stage of an output, after the sum. COEF stays below 1.0 in size, so use `x2clamp` for gains above 1. Without one the output uses `clamp` |
+| `for i in 0..n { }`, `const` | unrolled at compile time; the end is exclusive. `-D NAME=VALUE` overrides a `const` |
+| `let`, `fn`, `x \|> f(a)`, `if`, `match` | fold at compile time. A `fn` is inlined (no recursion), `x \|> f(a)` is `f(x, a)`, and `match` needs a `_` arm. They add MAC steps only through the terms they expand to |
+
+`tests/good/bright.sdsp` shows `fn` and the pipe: `shade = n |> dot3(l) |> bias(ambient) |> x2clamp` builds to the same lane as `light` with `|> x2clamp` written out. A file holds one kernel or one `steps` block, not both.
 
 COEF is a fraction of full scale: raw value / 32768, 13 bits (steps of 1/4096). Integers in the avr API are raw values; a decimal point in a kernel means a fraction. Only sums of terms work in S2: no `abs`, `min`, `max` or `clamp0` (the SCSP shifter only saturates), and no `f16` elements. Do those on the SH-2.
 
@@ -61,24 +64,23 @@ srldspc.sh build  std/light.sdsp -o build   # build/light.lst and build/light.sd
 
 ## The steps layer
 
-One DSP step per statement. Each field maps to bits and does nothing else.
+One DSP step per line. A newline ends a statement, and so does `;`. Each field maps to bits and does nothing else.
 
 ```
-target scsp;
-name "demo";                    // EXB header text, up to 32 bytes
-ring 16k;                       // ring size: 8k, 16k, 32k or 64k words (RBL)
-const GAIN = 0.5;
-coef  half = GAIN;              // named COEF slot (lowest free); coef[7] = 0.25; or coef name @7 = 0.25;
-madrs tap  = 0x1000;            // named MADRS slot; integers are raw, a decimal point means a fraction for COEF
+name "demo"                     // EXB header text, up to 32 bytes
+ring 16k                        // ring size: 8k, 16k, 32k or 64k words (RBL)
+const GAIN = 0.5
+coef half = GAIN                // named COEF slot (lowest free); coef[7] = 0.25 or coef name @7 = 0.25
+madrs tap = 0x1000              // named MADRS slot; integers are raw, a decimal point means a fraction for COEF
 
 steps {
-    step @0 in = mixs[0], acc = in * half;           // X * Y, B omitted means 0
-    step @1 temp[2] = out;                           // store the previous step's ACC (shifted)
-    step @5 mrd tap adreb nxadr;                     // memory operations only on odd steps
-    step @7 mems[3] = mem, acc = temp[2] * coef[7] - acc, shift x2clamp;
-    step @9 efreg[1] += out, mwt madrs[9] table nofl;
-    nop 2;  align odd;                               // skip steps; skip to the next odd step
-    step raw 0x0000A80000020000;                     // a whole word, for anything the fields cannot say
+    @0 in = mixs[0], acc = in * half              // X * Y, B omitted means 0
+    @1 temp[2] = out                              // store the previous step's ACC (shifted)
+    @5 mrd tap adreb nxadr                        // memory operations only on odd steps
+    @7 mems[3] = mem, acc = temp[2] * coef[7] - acc, shift x2clamp
+    @9 efreg[1] += out, mwt madrs[9] table nofl
+    nop 2; align odd                              // skip steps; skip to the next odd step
+    raw 0x0000A80000020000                        // a whole word, for anything the fields cannot say
 }
 ```
 
@@ -92,7 +94,7 @@ Fields, comma separated, each at most once per step:
 | `temp[n] = out` | TEMP write from the shifter (the previous step's ACC) |
 | `efreg[n] += out` | EFREG add from the shifter |
 | `frc = out`, `adrs = in \| out` | FRC_REG and ADRS_REG loads. `adrs = out` needs `shift wrap` |
-| `mrd`/`mwt madrs[n] [table] [nofl] [adreb] [nxadr]` | ring memory read or write (`+adrs` and `+1` also spell adreb and nxadr) |
+| `mrd`/`mwt madrs[n] [table] [nofl] [adreb] [nxadr]` | ring memory read or write |
 | `mems[n] = mem` | MEMS write from the last memory read. Needs a `mrd` at least 2 steps earlier |
 | `shift clamp \| x2clamp \| x2wrap \| wrap` | shifter mode (one per step, so every store in a step shares it) |
 
@@ -103,8 +105,8 @@ Errors say what conflicts: `TRA: temp[3] and temp[5] in one step (X and B share 
 A `.udsp` file holds integer constants and `asm { }` blocks in scu-dsp-asm syntax (the assembler in `modules_extra/scudsp/tools/scu-dsp-asm` is linked into `srldspc`; a plain `.asm` file works too):
 
 ```
-const COUNT = 16;                 // becomes COUNT = 16 for the assembler, and #define SCALE_COUNT in the header
-const ADDR = 0xC00000;            // byte address / 8, patched by the SH-2 at load time
+const COUNT = 16                  // becomes COUNT = 16 for the assembler, and #define SCALE_COUNT in the header
+const ADDR = 0xC00000            // byte address / 8, patched by the SH-2 at load time
 asm {
         mvi ADDR,pl
         ...

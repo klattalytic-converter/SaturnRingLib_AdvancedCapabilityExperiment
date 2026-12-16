@@ -1,2 +1,2 @@
 // expect: is an input and cannot be written
-kernel k(in x: i16, out o: i16) { x = 0.5 * x; }
+kernel k(x: i16) -> o: i16 { x = 0.5 * x }

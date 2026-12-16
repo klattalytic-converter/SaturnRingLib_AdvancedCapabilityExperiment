@@ -22,11 +22,12 @@ struct Scanner {
     bool end() const { return i >= s.size(); }
     char cur() const { return s[i]; }
     void adv() { if (s[i] == '\n') ++line; ++i; }
+    bool atLineComment() const { return cur() == '/' && i + 1 < s.size() && s[i + 1] == '/'; }
     void skipWs()
     {
         while (!end()) {
             if (std::isspace((unsigned char)cur())) adv();
-            else if (cur() == '/' && i + 1 < s.size() && s[i + 1] == '/') { while (!end() && cur() != '\n') adv(); }
+            else if (atLineComment()) { while (!end() && cur() != '\n') adv(); }
             else break;
         }
     }
@@ -158,9 +159,12 @@ bool compile(const std::string &src, bool plainAsm, const std::string &name, con
                 if (n.empty() || sc.end() || sc.cur() != '=') { diags.error(at, "expected: const NAME = value;"); ok = false; break; }
                 sc.adv();
                 std::string text;
-                while (!sc.end() && sc.cur() != ';') { text += sc.cur(); sc.adv(); }
-                if (sc.end()) { diags.error(at, "missing ; after const " + n); ok = false; break; }
-                sc.adv();
+                // the value ends at ';', a newline or a // comment
+                while (!sc.end() && sc.cur() != ';' && sc.cur() != '\n' && !sc.atLineComment()) {
+                    text += sc.cur();
+                    sc.adv();
+                }
+                if (!sc.end() && sc.cur() == ';') sc.adv();
                 Expr e(text, names);
                 int64_t v = e.orx();
                 e.ws();

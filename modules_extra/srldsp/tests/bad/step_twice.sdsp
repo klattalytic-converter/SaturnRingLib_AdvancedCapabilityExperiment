@@ -1,3 +1,2 @@
 // expect: already written
-target scsp;
-steps { step @4 in = mixs[0]; step @4 in = mixs[1]; }
+steps { @4 in = mixs[0]; @4 in = mixs[1] }

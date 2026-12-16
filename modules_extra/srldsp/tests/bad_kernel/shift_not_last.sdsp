@@ -1,0 +1,2 @@
+// expect: a shift mode ends the pipeline
+kernel k(x: i16) -> o: i16 { o = 0.5 * x |> x2clamp |> clamp }

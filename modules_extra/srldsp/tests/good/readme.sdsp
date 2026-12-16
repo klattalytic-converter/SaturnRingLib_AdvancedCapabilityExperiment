@@ -1,17 +1,16 @@
 // The example from the README. It must keep building.
-target scsp;
-name "demo";                    // EXB header text, up to 32 bytes
-ring 16k;                       // ring size: 8k, 16k, 32k or 64k words (RBL)
-const GAIN = 0.5;
-coef  half = GAIN;              // named COEF slot (lowest free); coef[7] = 0.25; or coef name @7 = 0.25;
-madrs tap  = 0x1000;            // named MADRS slot; integers are raw, a decimal point means a fraction for COEF
+name "demo"                     // EXB header text, up to 32 bytes
+ring 16k                        // 8k, 16k, 32k or 64k words (RBL)
+const GAIN = 0.5
+coef half = GAIN                // lowest free COEF slot; coef[7] = 0.25 and coef q @7 = 0.25 pick the slot
+madrs tap = 0x1000              // integers are raw; a decimal point means a fraction (COEF only)
 
 steps {
-    step @0 in = mixs[0], acc = in * half;           // X * Y, B omitted means 0
-    step @1 temp[2] = out;                           // store the previous step's ACC (shifted)
-    step @5 mrd tap adreb nxadr;                     // memory operations only on odd steps
-    step @7 mems[3] = mem, acc = temp[2] * coef[7] - acc, shift x2clamp;
-    step @9 efreg[1] += out, mwt madrs[9] table nofl;
-    nop 2;  align odd;                               // skip steps; skip to the next odd step
-    step raw 0x0000A80000020000;                     // a whole word, for anything the fields cannot say
+    @0 in = mixs[0], acc = in * half              // X * Y; no B means + 0
+    @1 temp[2] = out                              // store the previous step's ACC through the shifter
+    @5 mrd tap adreb nxadr                        // memory operations only on odd steps
+    @7 mems[3] = mem, acc = temp[2] * coef[7] - acc, shift x2clamp
+    @9 efreg[1] += out, mwt madrs[9] table nofl
+    nop 2; align odd                              // skip 2 steps, then to the next odd step
+    raw 0x0000A80000020000                        // a whole word, for anything the fields cannot say
 }

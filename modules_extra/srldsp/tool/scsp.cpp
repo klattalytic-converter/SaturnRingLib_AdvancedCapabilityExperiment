@@ -4,6 +4,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <set>
 #include "lexer.hpp"
 
 namespace srldsp::scsp {
@@ -81,8 +82,10 @@ public:
     Parser(const std::vector<Token> &t, Diags &d, const Defines &defs, const Options &o, Program &p)
         : t_(t), d_(d), opt_(o), prog_(p)
     {
-        for (auto &kv : defs)
+        for (auto &kv : defs) {
             consts_[kv.first] = kv.second;
+            defined_.insert(kv.first);
+        }
     }
 
     bool run();
@@ -97,6 +100,8 @@ private:
     size_t p_ = 0;
     int next_ = 0;
     std::map<std::string, double> consts_;
+    std::set<std::string> defined_;      // names set with -D: they win over a source const
+    int depth_ = 0;                      // open ( or [ : a newline inside is white space
     std::map<std::string, int> coefNames_, madrsNames_;
     bool coefUsed_[kCoef] = {}, madrsUsed_[kMadrs] = {};
 
@@ -117,10 +122,26 @@ private:
     {
         if (!eatId(s)) fail(cur().loc, std::string("expected '") + s + "'");
     }
+    // A statement ends at ';', at a token that starts a new line, or at '}'.
+    bool atEnd() const { return cur().kind == Tok::End || isP(";") || isP("}") || cur().nlBefore; }
+    void endStmt()
+    {
+        if (eatP(";")) return;
+        if (!atEnd()) fail(cur().loc, "expected end of line or ';'");
+    }
+    // An operator continues an expression unless it starts a new line outside ( and [.
+    bool isOp(const char *s) const { return isP(s) && !(cur().nlBefore && depth_ == 0); }
+    struct Depth {
+        int &d;
+        int saved;
+        Depth(int &d_, int v) : d(d_), saved(d_) { d = v; }
+        ~Depth() { d = saved; }
+    };
     void skipStatement()
     {
         int depth = 0;
         while (cur().kind != Tok::End) {
+            if (depth == 0 && cur().nlBefore) return;
             if (isP("{")) ++depth;
             if (isP("}")) { if (depth == 0) return; --depth; }
             if (isP(";") && depth == 0) { ++p_; return; }
@@ -132,8 +153,18 @@ private:
     Val unary();
     Val product();
     Val sum();
-    Val expr() { return shiftExpr(); }
     Val shiftExpr();
+    Val compare();
+    Val bitChain(char op, Val (Parser::*operand)());
+    Val bitAnd() { return bitChain('&', &Parser::compare); }
+    Val bitXor() { return bitChain('^', &Parser::bitAnd); }
+    Val expr() { return bitChain('|', &Parser::bitXor); }   // the shared cexpr: | ^ & compare << >> + - * / % unary
+    Val block();
+    Val ifExpr();
+    Val matchExpr();
+    void skipBraces();
+    void skipElse();
+    void whole(const Val &v, Loc l);
     int intExpr(const char *what, long long lo, long long hi);
     int index(const char *what, int limit);
     bool toCoef(Val v, Loc l, int16_t &raw);
@@ -151,12 +182,19 @@ private:
     int madrsRef(Loc l);
 };
 
+void Parser::whole(const Val &v, Loc l)
+{
+    if (!v.isInt || v.v != std::floor(v.v)) fail(l, "bit operators need whole numbers");
+}
+
 Val Parser::primary()
 {
     const Token &k = cur();
     if (k.kind == Tok::Int) { ++p_; return {(double)k.ival, true, true}; }
     if (k.kind == Tok::Real) { ++p_; return {k.rval, false, true}; }
     if (k.kind == Tok::Ident) {
+        if (k.text == "if") return ifExpr();
+        if (k.text == "match") return matchExpr();
         auto it = consts_.find(k.text);
         if (it != consts_.end()) {
             ++p_;
@@ -165,6 +203,7 @@ Val Parser::primary()
         fail(k.loc, "unknown name '" + k.text + "'");
     }
     if (eatP("(")) {
+        Depth g(depth_, depth_ + 1);
         Val v = expr();
         expectP(")");
         return v;
@@ -174,21 +213,32 @@ Val Parser::primary()
 
 Val Parser::unary()
 {
+    Loc l = cur().loc;
     if (eatP("-")) { Val v = unary(); v.v = -v.v; return v; }
     if (eatP("+")) return unary();
+    if (eatP("~")) { Val v = unary(); whole(v, l); v.v = (double)~(long long)v.v; return v; }
+    if (eatP("!")) { Val v = unary(); v.v = v.v == 0 ? 1 : 0; v.isInt = true; return v; }
     return primary();
 }
 
 Val Parser::product()
 {
     Val a = unary();
-    while (isP("*") || isP("/")) {
+    while (isOp("*") || isOp("/") || isOp("%")) {
         // `acc = in * y` uses '*' too, but expressions never start a field, so this is only reached in numbers
-        bool mul = cur().text == "*";
+        Loc l = cur().loc;
+        char op = cur().text[0];
         ++p_;
         Val b = unary();
-        a.v = mul ? a.v * b.v : a.v / b.v;
-        a.isInt = a.isInt && b.isInt && (mul || a.v == std::floor(a.v));
+        if (op == '%') {
+            whole(a, l);
+            whole(b, l);
+            if ((long long)b.v == 0) fail(l, "remainder by zero");
+            a.v = (double)((long long)a.v % (long long)b.v);
+            continue;
+        }
+        a.v = op == '*' ? a.v * b.v : a.v / b.v;
+        a.isInt = a.isInt && b.isInt && (op == '*' || a.v == std::floor(a.v));
     }
     return a;
 }
@@ -196,7 +246,7 @@ Val Parser::product()
 Val Parser::sum()
 {
     Val a = product();
-    while (isP("+") || isP("-")) {
+    while (isOp("+") || isOp("-")) {
         bool add = cur().text == "+";
         ++p_;
         Val b = product();
@@ -209,15 +259,171 @@ Val Parser::sum()
 Val Parser::shiftExpr()
 {
     Val a = sum();
-    while (isP("<<") || isP(">>")) {
+    while (isOp("<<") || isOp(">>")) {
+        Loc l = cur().loc;
         bool left = cur().text == "<<";
         ++p_;
         Val b = sum();
+        whole(a, l);
+        whole(b, l);
         long long x = (long long)a.v, y = (long long)b.v;
+        if (y < 0 || y > 62) fail(l, "shift count must be 0..62");
         a.v = (double)(left ? x << y : x >> y);
         a.isInt = true;
     }
     return a;
+}
+
+Val Parser::compare()
+{
+    Val a = shiftExpr();
+    static const char *ops[] = {"==", "!=", "<=", ">=", "<", ">"};
+    for (const char *op : ops) {
+        if (!isOp(op)) continue;
+        ++p_;
+        Val b = shiftExpr();
+        const std::string o = op;
+        bool r;
+        if (o == "==") r = a.v == b.v;
+        else if (o == "!=") r = a.v != b.v;
+        else if (o == "<=") r = a.v <= b.v;
+        else if (o == ">=") r = a.v >= b.v;
+        else if (o == "<") r = a.v < b.v;
+        else r = a.v > b.v;
+        return {r ? 1.0 : 0.0, true, true};
+    }
+    return a;
+}
+
+// operand (op operand)* for one of the bit operators & ^ |.
+Val Parser::bitChain(char op, Val (Parser::*operand)())
+{
+    const char text[2] = {op, 0};
+    Val a = (this->*operand)();
+    while (isOp(text)) {
+        Loc l = cur().loc;
+        ++p_;
+        Val b = (this->*operand)();
+        whole(a, l);
+        whole(b, l);
+        long long x = (long long)a.v, y = (long long)b.v;
+        long long r;
+        switch (op) {
+        case '&': r = x & y; break;
+        case '^': r = x ^ y; break;
+        default: r = x | y; break;
+        }
+        a.v = (double)r;
+        a.isInt = true;
+    }
+    return a;
+}
+
+// Skips one balanced { ... } without evaluating it.
+void Parser::skipBraces()
+{
+    expectP("{");
+    int depth = 1;
+    while (depth) {
+        if (cur().kind == Tok::End) fail(cur().loc, "missing '}'");
+        if (isP("{")) ++depth;
+        if (isP("}")) --depth;
+        ++p_;
+    }
+}
+
+// { let NAME = e  ...  e }: the value is the last expression; lets are local to the block.
+Val Parser::block()
+{
+    expectP("{");
+    Depth g(depth_, 0);
+    std::map<std::string, double> saved = consts_;
+    while (isId("let")) {
+        ++p_;
+        if (cur().kind != Tok::Ident) fail(cur().loc, "expected a name");
+        std::string n = cur().text;
+        ++p_;
+        expectP("=");
+        consts_[n] = expr().v;
+        endStmt();
+    }
+    Val v = expr();
+    expectP("}");
+    consts_ = saved;
+    return v;
+}
+
+// Skips what follows 'else' without evaluating it.
+void Parser::skipElse()
+{
+    if (!isId("if")) { skipBraces(); return; }
+    while (cur().kind != Tok::End && !isP("{")) ++p_;
+    skipBraces();
+    expectId("else");
+    skipElse();
+}
+
+Val Parser::ifExpr()
+{
+    expectId("if");
+    bool pick = expr().v != 0;
+    Val out;
+    if (pick) out = block(); else skipBraces();
+    expectId("else");
+    if (!pick) return isId("if") ? ifExpr() : block();
+    skipElse();
+    return out;
+}
+
+Val Parser::matchExpr()
+{
+    expectId("match");
+    Loc sl = cur().loc;
+    Val sel = expr();
+    whole(sel, sl);
+    long long x = (long long)sel.v;
+    expectP("{");
+    Depth g(depth_, 1);
+    bool done = false, sawDefault = false;
+    Val out;
+    while (!isP("}")) {
+        Loc pl = cur().loc;
+        bool hit = false;
+        if (isId("_")) {
+            ++p_;
+            hit = true;
+            sawDefault = true;
+        } else if (cur().kind == Tok::Int) {
+            long long lo = cur().ival, hi = lo + 1;
+            ++p_;
+            if (eatP("..")) {
+                if (cur().kind != Tok::Int) fail(cur().loc, "expected a number after '..'");
+                hi = cur().ival;
+                ++p_;
+            }
+            hit = x >= lo && x < hi;          // a range ends before its last number, as in for
+        } else {
+            fail(pl, "expected a number, a range or '_'");
+        }
+        expectP("=>");
+        if (hit && !done) {
+            out = isP("{") ? block() : expr();
+            done = true;
+        } else if (isP("{")) {
+            skipBraces();
+        } else {
+            int nest = 0;                     // skip an expression arm up to its ',' or '}'
+            while (cur().kind != Tok::End && !(nest == 0 && (isP(",") || isP("}")))) {
+                if (isP("(") || isP("[") || isP("{")) ++nest;
+                if (isP(")") || isP("]") || isP("}")) --nest;
+                ++p_;
+            }
+        }
+        if (!eatP(",")) break;
+    }
+    expectP("}");
+    if (!sawDefault) fail(sl, "match needs a '_' arm");
+    return out;
 }
 
 int Parser::intExpr(const char *what, long long lo, long long hi)
@@ -234,6 +440,7 @@ int Parser::intExpr(const char *what, long long lo, long long hi)
 int Parser::index(const char *what, int limit)
 {
     expectP("[");
+    Depth g(depth_, depth_ + 1);
     int v = intExpr(what, 0, limit - 1);
     expectP("]");
     return v;
@@ -284,7 +491,7 @@ void Parser::declCoef()
     expectP("=");
     Loc vl = cur().loc;
     Val v = expr();
-    expectP(";");
+    endStmt();
     if (slot < 0) slot = pickSlot(coefUsed_, kCoef, "COEF", l);
     if (coefUsed_[slot]) fail(l, fmt("COEF %d is already set", slot));
     coefUsed_[slot] = true;
@@ -308,7 +515,7 @@ void Parser::declMadrs()
     }
     expectP("=");
     int v = intExpr("MADRS value", 0, 0xFFFF);
-    expectP(";");
+    endStmt();
     if (slot < 0) slot = pickSlot(madrsUsed_, kMadrs, "MADRS", l);
     if (madrsUsed_[slot]) fail(l, fmt("MADRS %d is already set", slot));
     madrsUsed_[slot] = true;
@@ -323,23 +530,21 @@ void Parser::topLevel()
     const std::string w = k.text;
     ++p_;
     if (w == "target") {
-        Loc l = cur().loc;
-        if (cur().kind != Tok::Ident) fail(l, "expected a target name");
-        if (cur().text != "scsp") fail(l, "this file says target '" + cur().text + "', srldspc reads .sdsp files as scsp");
-        ++p_;
-        expectP(";");
+        fail(k.loc, "'target' is gone: the file extension picks the dialect");
+    } else if (w == "asm") {
+        fail(k.loc, "asm { } holds SCU code: .sdsp files target the SCSP; move it to a .udsp file");
     } else if (w == "name") {
         Loc l = cur().loc;
         if (cur().kind != Tok::String) fail(l, "expected a string");
         if (cur().text.size() > 32) fail(l, "EXB name is longer than 32 bytes");
         prog_.name = cur().text;
         ++p_;
-        expectP(";");
+        endStmt();
     } else if (w == "ring") {
         Loc l = cur().loc;
         Val v = expr();
-        if (cur().kind == Tok::Ident && (cur().text == "k" || cur().text == "K")) { ++p_; v.v *= 1024; }
-        expectP(";");
+        if (cur().kind == Tok::Ident && !cur().nlBefore && (cur().text == "k" || cur().text == "K")) { ++p_; v.v *= 1024; }
+        endStmt();
         long long words = (long long)v.v;
         int code = -1;
         for (int c = 0; c < 4; c++)
@@ -353,8 +558,8 @@ void Parser::topLevel()
         ++p_;
         expectP("=");
         Val v = expr();
-        expectP(";");
-        consts_[n] = v.v;
+        endStmt();
+        if (!defined_.count(n)) consts_[n] = v.v;     // -D wins over the source
     } else if (w == "coef") {
         declCoef();
     } else if (w == "madrs") {
@@ -365,7 +570,7 @@ void Parser::topLevel()
         if (n <= 32) fail(l, "header bytes 0..32 are set with name and ring");
         expectP("=");
         int v = intExpr("header value", 0, 255);
-        expectP(";");
+        endStmt();
         prog_.hdrExtra[n] = (uint8_t)v;
     } else if (w == "steps") {
         stepsBlock();
@@ -377,6 +582,7 @@ void Parser::topLevel()
 bool Parser::run()
 {
     while (cur().kind != Tok::End) {
+        if (eatP(";")) continue;
         size_t before = p_;
         try {
             topLevel();
@@ -392,7 +598,9 @@ bool Parser::runStepsOnly(int stepNo)
 {
     next_ = stepNo;
     try {
-        while (cur().kind != Tok::End) stepStatement();
+        while (cur().kind != Tok::End) {
+            if (!eatP(";")) stepStatement();
+        }
     } catch (Abort &) {
         return false;
     }
@@ -404,6 +612,7 @@ void Parser::stepsBlock()
     expectP("{");
     while (!isP("}")) {
         if (cur().kind == Tok::End) fail(cur().loc, "missing '}' for steps block");
+        if (eatP(";")) continue;
         size_t before = p_;
         try {
             stepStatement();
@@ -521,7 +730,7 @@ void Parser::field(StepState &s)
             fail(yl, "Y must be frc, coef[n], a COEF name, yhi or ylo");
         }
         // B
-        if (isP("+") || isP("-")) {
+        if (isOp("+") || isOp("-")) {
             bool neg = cur().text == "-";
             ++p_;
             Loc bl = cur().loc;
@@ -582,12 +791,11 @@ void Parser::field(StepState &s)
             fail(l, fmt("%s on even step %d: memory operations run only on odd steps", w.c_str(), s.stepNo));
         f.masa = (unsigned)madrsRef(cur().loc);
         for (;;) {
+            if (cur().nlBefore) break;
             if (eatId("table")) f.table = true;
             else if (eatId("nofl")) f.nofl = true;
             else if (eatId("adreb")) f.adreb = true;
             else if (eatId("nxadr")) f.nxadr = true;
-            else if (isP("+") && t_[p_ + 1].kind == Tok::Ident && t_[p_ + 1].text == "adrs") { p_ += 2; f.adreb = true; }
-            else if (isP("+") && t_[p_ + 1].kind == Tok::Int && t_[p_ + 1].ival == 1) { p_ += 2; f.nxadr = true; }
             else break;
         }
     } else if (w == "mems") {
@@ -604,7 +812,7 @@ void Parser::field(StepState &s)
         std::string m = cur().text;
         ++p_;
         if (m == "clamp") f.shift = 0;
-        else if (m == "x2clamp" || m == "x2") f.shift = 1;
+        else if (m == "x2clamp") f.shift = 1;
         else if (m == "x2wrap") f.shift = 2;
         else if (m == "wrap") f.shift = 3;
         else fail(sl, "unknown shift mode '" + m + "'");
@@ -617,23 +825,27 @@ void Parser::field(StepState &s)
 void Parser::stepStatement()
 {
     Loc l = cur().loc;
-    if (cur().kind != Tok::Ident) fail(l, "expected step, nop or align");
-    std::string w = cur().text;
-    ++p_;
-    if (w == "nop") {
-        int n = 1;
-        if (!isP(";")) n = intExpr("nop count", 1, kSteps);
-        expectP(";");
-        next_ += n;
-        return;
+    if (cur().kind == Tok::Ident) {
+        const std::string &w = cur().text;
+        if (w == "nop") {
+            ++p_;
+            int n = 1;
+            if (!atEnd()) n = intExpr("nop count", 1, kSteps);
+            endStmt();
+            next_ += n;
+            return;
+        }
+        if (w == "align") {
+            ++p_;
+            expectId("odd");
+            endStmt();
+            if (!(next_ & 1)) ++next_;
+            return;
+        }
+        if (w == "step") fail(l, "'step' is gone: write '@N fields', or just the fields for the next step");
+    } else if (!isP("@")) {
+        fail(l, "expected '@N', a field, nop or align");
     }
-    if (w == "align") {
-        expectId("odd");
-        expectP(";");
-        if (!(next_ & 1)) ++next_;
-        return;
-    }
-    if (w != "step") fail(l, "expected step, nop or align");
 
     StepState s;
     s.loc = l;
@@ -646,7 +858,7 @@ void Parser::stepStatement()
     for (;;) {
         field(s);
         if (eatP(",")) continue;
-        expectP(";");
+        endStmt();
         break;
     }
     if (s.raw && s.fieldCount) fail(l, "raw must be the only field of a step");
@@ -753,7 +965,7 @@ std::string stepText(uint64_t word, int stepNo, const Options &opt, bool *wasRaw
     if (!(word & unused) && fieldText(word, opt, text)) {
         // prove it: parse the text back and compare
         Diags d("<verify>");
-        std::vector<Token> toks = lex(fmt("step @%d %s;", stepNo, text.c_str()), d);
+        std::vector<Token> toks = lex(fmt("@%d %s", stepNo, text.c_str()), d);
         Program tmp;
         Parser p(toks, d, {}, opt, tmp);
         if (p.runStepsOnly(stepNo) && tmp.word[stepNo] == word)
@@ -822,16 +1034,15 @@ std::string disassemble(const Program &p, const Options &opt, const std::string 
 {
     std::string o;
     if (!comment.empty()) o += "// " + comment + "\n";
-    o += "target scsp;\n";
-    if (!p.name.empty()) o += "name " + escapeName(p.name) + ";\n";
-    if (p.rbl) o += fmt("ring %dk;\n", 8 << p.rbl);
+    if (!p.name.empty()) o += "name " + escapeName(p.name) + "\n";
+    if (p.rbl) o += fmt("ring %dk\n", 8 << p.rbl);
     for (int i = 33; i < kExbHeader; i++)
-        if (p.hdrExtra[i]) o += fmt("hdr[%d] = %u;\n", i, p.hdrExtra[i]);
+        if (p.hdrExtra[i]) o += fmt("hdr[%d] = %u\n", i, p.hdrExtra[i]);
     o += "\n";
     for (int i = 0; i < kCoef; i++)
-        if (p.coef[i]) o += fmt("coef[%d] = 0x%04X;   // %s\n", i, (unsigned)(uint16_t)p.coef[i], coefComment(p.coef[i]).c_str());
+        if (p.coef[i]) o += fmt("coef[%d] = 0x%04X   // %s\n", i, (unsigned)(uint16_t)p.coef[i], coefComment(p.coef[i]).c_str());
     for (int i = 0; i < kMadrs; i++)
-        if (p.madrs[i]) o += fmt("madrs[%d] = 0x%04X;\n", i, p.madrs[i]);
+        if (p.madrs[i]) o += fmt("madrs[%d] = 0x%04X\n", i, p.madrs[i]);
     o += "\nsteps {\n";
     int raws = 0;
     for (int i = 0; i < kSteps; i++) {
@@ -839,7 +1050,7 @@ std::string disassemble(const Program &p, const Options &opt, const std::string 
         bool wasRaw = false;
         std::string t = stepText(p.word[i], i, opt, &wasRaw);
         if (wasRaw) ++raws;
-        o += fmt("    step @%d %s;\n", i, t.c_str());
+        o += fmt("    @%d %s\n", i, t.c_str());
     }
     o += "}\n";
     if (rawSteps) *rawSteps = raws;
